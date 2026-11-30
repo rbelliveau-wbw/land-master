@@ -4,6 +4,7 @@
 <style>body{font:14px system-ui;background:#f3f6fa;color:#0b2345;padding:24px}.mbtn{padding:9px 14px;border:1px solid #ccd4df;background:white;border-radius:8px}.primary{background:#0b2345;color:white}button{cursor:pointer}</style>
 <h1>Purchase Order fixture</h1><p>Local simulation — no Creator writes or notifications.</p>
 <button id="open">Open PO</button><button id="lose">Lose next response</button><button id="view">View saved PO</button><button id="over">Open over-budget draft</button><button id="approval">View approval test</button><label><input type="checkbox" id="slow">Slow saved read</label><label><input type="checkbox" id="slow-balances">Slow balances</label><label><input type="checkbox" id="slow-write">Slow write</label><label><input type="checkbox" id="fail">Fail next saved read</label><output id="writes">Writes: 0</output>
+<div id="zero-element-fixture" hidden><button id="zero-view">View Funded Materials PO</button><button id="zero-overrun">Open Materials Overrun Draft</button></div>
 <script src="/po-domain.js"></script><script src="/po-reallocation.js"></script><script src="/po-reallocation-ui.js"></script><script src="/po-grid.js"></script><script src="/po-controller.js"></script><script src="/po-progress.js"></script><script src="/po-ui.js"></script><script src="/request-attachments.js"></script><script src="/interaction-surfaces.js"></script><script src="/interaction-motion.js"></script>
 <script>
 const orders=new Map(),receipts=new Map();let writes=0,lost=false,decisionReceipt;
@@ -11,9 +12,25 @@ orders.set('2002',{id:'2002',budgetId:'1001',department:'Construction',vendorId:
 orders.set('2003',{...structuredClone(orders.get('2002')),id:'2003',amount:'50065.00',description:'Over-budget regression',lines:[{ID:'3003',key:'over-line',budgetItemId:'1003',description:'$100 shortfall test',uom:'EA',costElement:'5',pricingMode:'Calculated',quantity:'1',unitPrice:'50065.00',finalAmount:'50065.00'}]});
 const items=[{ID:'1003',Department:'Construction',Item_Name:'Roadwork',Budget_Code:'100'},{ID:'1004',Department:'Construction',Item_Name:'Utilities',Budget_Code:'200'}];
 items.push({ID:'1007',Department:'Development',Item_Name:'Development consulting',Budget_Code:'4120'},{ID:'1008',Department:'Engineering',Item_Name:'Civil engineering',Budget_Code:'2100'});
+const zeroElementFixture=new URLSearchParams(location.search).get('scenario')==='zero-element-budget';
+const zeroItem='1013',zeroOrder='2013',zeroOverrun='2014';
+if(zeroElementFixture){
+  items.push({ID:zeroItem,Department:'Construction',Item_Name:'Base Material',Budget_Code:'FX03-3299'});
+  document.querySelector('#zero-element-fixture').hidden=false;
+}
+function zeroBudgetBalance(){
+  const reserved=orders.get(zeroOrder)?.commitmentState==='Reserved'?8454600n:0n;
+  const approved=[696731n,8563800n,2209832n,0n,150000n];
+  return {budgetItemId:zeroItem,finalCents:'0',modCents:'11620363',issuedCents:String(reserved),availableCents:String(11620363n-reserved),pendingModificationCents:'0',componentBaselineAvailable:true,unallocatedIssuedCents:'0',unallocatedModificationCents:'0',unallocatedModificationCount:0,reallocationContract:'po-reallocation-v1',subdivisionCode:'FX03',minorCode:'3299',componentBalances:approved.map((mod,i)=>{
+    const used=i===1?reserved:0n;
+    return {costElement:String(i+1),finalCents:'0',modCents:String(mod),issuedCents:String(used),availableCents:String(mod-used),pendingModificationCents:'0',pendingReductionCents:'0'};
+  })};
+}
 window.fixtureDelete=true;
 const filesUI=LMRequestAttachments.create({scope:()=> 'development-fixture',files:()=>[],loaded:()=>true,load:async()=>{},renderFiles(_budget,node){node.textContent='No attachments';},canStage:()=>false,busy:()=>false});
 const ui=LMPOUI.create({scope:()=> 'development-fixture',userAccessId:()=> '1005',canEdit:()=>true,canEditInFlight:()=>window.fixtureGod===true,canDelete:()=>window.fixtureDelete,phaseName:()=> 'Example phase',items:()=>items,createVendor:async data=>({ID: String(9001),Vendor_Name:data.Vendor_Name}),attachments(config){config.budget={ID:config.model.budgetId};filesUI.mount(config);},detachAttachments(card){filesUI.unmount(card);},vendorUrl:()=>'/#Form:Vendors',vendors:async()=>[{ID:'1002',Vendor_Name:'Example vendor'}],saved(){},call:async p=>{
+ if(zeroElementFixture&&p.action==='PreviewApprovals')return {success:true,contract:'po-v1',approvalPreview:{roles:(BigInt(p.netBudgetChange.replace('.',''))>=1000000n?['VP','CFO','COO']:['VP','CFO']).map((role,index)=>({role,order:index+1,name:role+' Fixture Person'}))}};
+ if(zeroElementFixture&&p.action==='Balances')return {success:true,contract:'po-v1',reallocationContract:'po-reallocation-v1',modificationTypeSupported:true,balances:[zeroBudgetBalance()]};
  if(p.action==='PreviewApprovals')return {success:true,contract:'po-v1',approvalPreview:{roles:(p.hasBudgetModification?['VP','CFO','COO']:['CFO']).map((role,index)=>({role,order:index+1,name:role+' Fixture Person',email:role.toLowerCase()+'@example.com'})),hasBudgetModification:p.hasBudgetModification}};
  if(p.action==='PreviewDelete')return {success:true,contract:'po-v1',deletePlan:{id:p.id,budgetId:p.budgetId,revision:p.expectedRevision,proof:'fixture-delete-proof',items:['3002'],operations:[],snapshots:[],approvals:[],modifications:[],rollupItems:['1003']}};
  if(p.action==='Balances'){const balances=items.map(i=>{const final=i.ID==='1003'?5000000n:100000n;let issued=i.ID==='1003'?3500n:0n,pending=0n;for(const order of orders.values())if(order.commitmentState==='Reserved'){for(const line of order.lines)if(line.budgetItemId===i.ID)issued+=LMPO.money(line.finalAmount);for(const mod of order.approvalBundle?.modifications||[])if(mod.budgetItemId===i.ID&&mod.status!=='Approved')pending+=LMPO.money(mod.amount);}return {budgetItemId:i.ID,finalCents:String(final),modCents:'0',issuedCents:String(issued),availableCents:String(final-issued),pendingModificationCents:String(pending),subdivisionCode:'SH01',minorCode:'3225'};});await new Promise(resolve=>setTimeout(resolve,document.querySelector('#slow-balances').checked?3500:800));return {success:true,contract:'po-v1',balances};}
@@ -38,6 +55,15 @@ document.querySelector('#open').onclick=e=>ui.open({ID:'1001'},e.target);
 document.querySelector('#lose').onclick=()=>lost=true;
 document.querySelector('#view').onclick=e=>ui.open({ID:'1001'},e.target,'2002','view');
 document.querySelector('#over').onclick=e=>ui.open({ID:'1001'},e.target,'2003');
+function openZeroElementOrder(trigger,overrun){
+  orders.delete(zeroOrder);orders.delete(zeroOverrun);
+  const id=overrun?zeroOverrun:zeroOrder,amount=overrun?'86000.00':'84546.00';
+  const snapshot={...structuredClone(orders.get('2002')),id,amount,description:'Base Material',lines:[{ID:'3013',key:'materials',budgetItemId:zeroItem,description:'Materials',uom:'LS',costElement:'2',pricingMode:'Manual',quantity:null,unitPrice:null,finalAmount:amount}]};
+  if(!overrun)Object.assign(snapshot,{status:'Submitted',commitmentState:'Reserved',approvalState:'Pending',approvalBundle:{rows:[{id:'5013',role:'VP',order:1,status:'Approved',notes:''},{id:'5014',role:'CFO',order:2,status:'Pending',notes:''}],modifications:[],active:{id:'5014',notes:''},canApprove:false,canRetryEmail:false,emailSent:true}});
+  orders.set(id,snapshot);ui.open({ID:'1001'},trigger,id,overrun?'edit':'view');
+}
+document.querySelector('#zero-view').onclick=e=>openZeroElementOrder(e.target,false);
+document.querySelector('#zero-overrun').onclick=e=>openZeroElementOrder(e.target,true);
 document.querySelector('#approval').onclick=e=>{const snapshot={...structuredClone(orders.get('2003')),id:'2004',status:'Submitted',commitmentState:'Reserved',approvalState:'Pending',budgetModificationId:'4004',approvalBundle:{rows:[{id:'5004',role:'VP',order:1,status:'Pending',notes:''},{id:'5005',role:'CFO',order:2,status:'Not Sent'},{id:'5006',role:'COO',order:3,status:'Not Sent'}],modifications:[{id:'4004',budgetItemId:'1003',amount:'100.00',status:'Submitted'}],active:{id:'5004',notes:''},canApprove:true,canRetryEmail:false,emailSent:true}};orders.set('2004',snapshot);ui.open({ID:'1001'},e.target,'2004','view');};
 </script>
 <button id="approval-email">Review PO Email As Assigned Editor</button><script>

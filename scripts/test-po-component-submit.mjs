@@ -31,6 +31,16 @@ assert.deepEqual(payload.expectedComponentPendingModifications,{[ITEM+'|4']:'0',
 assert.deepEqual(payload.expectedBalances,{[ITEM]:'14973000',[VALLEY]:'1364000',[INLET]:'4093500'});
 assert.equal(payload.lines.length,5,'Repeated lines consolidate expectations without changing PO lines');
 
+h=fixture();
+const zeroBaseline=balance(ITEM,'0');
+Object.assign(zeroBaseline,{modCents:'11620363',availableCents:'11620363'});
+Object.assign(zeroBaseline.componentBalances[0],{modCents:'3056563',availableCents:'3056563'});
+Object.assign(zeroBaseline.componentBalances[1],{modCents:'8563800',availableCents:'8563800'});
+h.c.model.balances=[zeroBaseline];h.c.model.lines=[line('materials',ITEM,'86000.00','2')];
+await h.c.save('Submit');assert.deepEqual(h.errors,[]);
+assert.deepEqual(h.sends[0].expectedComponentBalances,{[ITEM+'|2']:'8563800'},'zero-original items send element availability for the native shortfall check');
+assert.deepEqual(h.sends[0].expectedBalances,{[ITEM]:'11620363'});
+
 // Reserved amendment: restore this PO's prior element reservation exactly once,
 // excluding its own pending component credit from other-PO pending amounts.
 h=fixture();const b=balance(ITEM,'10000','7000');b.issuedCents='3000';b.availableCents='7000';b.pendingModificationCents='1500';Object.assign(b.componentBalances[3],{issuedCents:'3000',availableCents:'4000',pendingModificationCents:'1500'});
