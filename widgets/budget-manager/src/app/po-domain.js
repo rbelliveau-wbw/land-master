@@ -195,7 +195,7 @@
         var verified=!!(nativeKnown&&unallocatedPO===0n&&unallocatedMod===0n&&!ownUnknown&&otherPO>=0n&&currentKnown);
         var pendingValid=remainingPending!==null&&(remainingPending>=0n||balance&&balance.reallocationContract==='po-reallocation-v1');
         var before=verified?available+own:null,remaining=verified?before-allocated:null,shortfall=verified&&pendingValid?allocated-before-remainingPending:null;
-        return {costElement:element.id,label:element.label,verified:verified,final:baselineKnown?final:null,modifications:nativeKnown?mods:null,modified:modified,existingPOs:nativeKnown&&!ownUnknown&&otherPO>=0n?otherPO:null,available:before,allocated:currentKnown?allocated:null,remaining:remaining,pending:verified&&pendingValid?remainingPending:null,shortfall:shortfall===null?null:shortfall>0n?shortfall:0n};
+        return {costElement:element.id,label:element.label,verified:verified,final:baselineKnown?final:null,modifications:mods,modified:modified,existingPOs:nativeKnown&&!ownUnknown&&otherPO>=0n?otherPO:null,available:before,allocated:currentKnown?allocated:null,remaining:remaining,pending:verified&&pendingValid?remainingPending:null,shortfall:shortfall===null?null:shortfall>0n?shortfall:0n};
       });
       return {budgetItemId:id,elements:elements,unallocatedIssued:unallocatedPO,unallocatedModifications:unallocatedMod,componentsAvailable:complete,derivedBaseline:derivedBaseline,defaultElement:derivedBaseline?defaultElement:null};
     });

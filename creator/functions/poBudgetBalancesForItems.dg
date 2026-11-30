@@ -36,6 +36,7 @@ map poBudgetBalancesForItems(string budgetId,list budgetItemIds)
 		componentCommitted = Map();
 		componentPending = Map();
 		componentPendingReductions = Map();
+		unallocatedPending = Map();
 		verifiedReallocations = Map();
 		unallocatedIssued = Map();
 		for each  po in Payment_Request[Budget == budgetKey && Request_Type == "Purchase Order"]
@@ -127,6 +128,10 @@ map poBudgetBalancesForItems(string budgetId,list budgetItemIds)
 											componentPendingReductions.put(pendingKey,ifnull(componentPendingReductions.get(pendingKey),0) - pendingAmount);
 										}
 									}
+								}
+								else
+								{
+									unallocatedPending.put(modKey,true);
 								}
 							}
 						}
@@ -252,14 +257,28 @@ map poBudgetBalancesForItems(string budgetId,list budgetItemIds)
 			issued = ifnull(committed.get(item.ID.toString()),0);
 			availableCents = finalCents + modCents - issued;
 			itemKey = item.ID.toString();
+			unallocatedIssuedCents = ifnull(unallocatedIssued.get(itemKey),0);
 			nativeParts = {"1":item.Labor_Budget,"2":item.Materials_Budget,"3":item.Equipment_Budget,"4":item.Subcontractor_Budget,"5":item.Other_Budget};
 			baselineAvailable = true;
+			// An explicit zero total with no nonzero components has a zero baseline.
+			// A missing total or a partial nonzero breakdown still needs native data.
+			zeroBaseline = item.Budget_Ttl != null && item.Budget_Ttl == 0;
 			for each  componentElement in costElements
 			{
-				if(nativeParts.get(componentElement) == null)
+				componentNative = nativeParts.get(componentElement);
+				if(componentNative == null)
 				{
 					baselineAvailable = false;
 				}
+				else if(zeroBaseline && componentNative != 0)
+				{
+					zeroBaseline = false;
+				}
+			}
+			// Inferred zeros can support element checks only with allocated history.
+			if(zeroBaseline && unallocatedIssuedCents == 0 && unallocatedModificationCount == 0 && unallocatedPending.get(itemKey) != true)
+			{
+				baselineAvailable = true;
 			}
 			componentBalances = List();
 			for each  componentElement in costElements
@@ -273,7 +292,7 @@ map poBudgetBalancesForItems(string budgetId,list budgetItemIds)
 				{
 					// PO commitments use whole cents. Preserve native snapshot precision;
 					// floor availability only when expressing the spendable cent balance.
-					componentNative = nativeParts.get(componentElement).toDecimal();
+					componentNative = ifnull(nativeParts.get(componentElement),0.0).toDecimal();
 					componentFinal = (componentNative * 100).floor().toLong();
 					if(componentFinal > 999999999999999 || componentFinal < -999999999999999)
 					{
@@ -285,7 +304,6 @@ map poBudgetBalancesForItems(string budgetId,list budgetItemIds)
 				}
 				componentBalances.add({"costElement":componentElement,"finalCents":componentFinalText,"modCents":componentMod.toString(),"issuedCents":componentIssued.toString(),"availableCents":componentAvailableText,"pendingModificationCents":ifnull(componentPending.get(componentKey),0).toString(),"pendingReductionCents":ifnull(componentPendingReductions.get(componentKey),0).toString()});
 			}
-			unallocatedIssuedCents = ifnull(unallocatedIssued.get(itemKey),0);
 			balances.add({"budgetItemId":itemKey,"subdivisionCode":ifnull(budget.Subdivision1.Subdivision_Code,""),"minorCode":ifnull(item.Cost_Code,0).toString(),"finalCents":finalCents.toString(),"modCents":modCents.toString(),"issuedCents":issued.toString(),"availableCents":availableCents.toString(),"pendingModificationCents":ifnull(pendingModifications.get(itemKey),0).toString(),"componentBaselineAvailable":baselineAvailable,"componentBalances":componentBalances,"unallocatedIssuedCents":unallocatedIssuedCents.toString(),"issuedComponentsAllocated":unallocatedIssuedCents == 0,"unallocatedModificationCents":unallocatedModCents.toString(),"unallocatedModificationCount":unallocatedModificationCount});
 		}
 		if(requestedItems.size() > 0)

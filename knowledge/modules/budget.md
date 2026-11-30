@@ -427,6 +427,27 @@ records affected fields/functions, the 227-item regression and browser download
 proof, successful native Bluebonnet export/download/82-page preview on
 Production, and rollback 122.29.106.
 
+## PO Element Budget For Zero Original Amounts
+
+The Purchase Order Summary displays approved modifications by cost element,
+including when the original element breakdown is unavailable. The existing ledger
+shows Revised Budget, Available, and Remaining where the component balance can be
+verified.
+
+Creator's PO balance reader recognizes an explicitly zero original cost-code
+budget with no nonzero original element amounts. For items with allocated
+history, the reader supplies a zero starting balance for every element. The
+existing PO submission check then compares each selected element against its
+own funding and calculates the Budget Modification for any shortfall. Items with
+unknown original amounts or unallocated history keep the existing fallback when
+their original element breakdown is incomplete. This does not backfill saved
+budgets or change pending requests.
+
+The Budget Manager widget release and the Creator Development function
+`poBudgetBalancesForItems` must both reach Production for the full change.
+The previous widget mapping is 122.29.158. For native rollback, restore the
+previous function body through Creator's component publication.
+
 ## PO Component Submission — 122.29.106, November 9, 2026
 
 PO Submit and pending-PO Save now send the existing native component-balance

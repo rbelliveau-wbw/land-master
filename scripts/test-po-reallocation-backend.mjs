@@ -154,3 +154,112 @@ r.c.tables.Budget_Modification[0].Reference_Number='PO:missing-contract';assert.
 r.c.tables.Budget_Modification[0].Materials_Budget=-5000;r.c.tables.Budget_Modification[0].Amount=0;r.c.tables.Budget_Modification[0].Modification_Type='Increase';financial=balances(r);assert.equal(financial.success,true,JSON.stringify(financial));assert.equal(financial.balances[0].modCents,'0');assert.deepEqual(financial.balances[0].componentBalances.map(part=>part.modCents),['500000','-500000','0','0','0']);
 r.c.tables.Budget_Modification[0].Amount=1;assert.equal(balances(r).success,false,'inconsistent normalized parts cannot enter PO availability');
 console.log('Standalone signed allocations: completed-chain provenance, exact PO balances, net-zero transfers, forged PO references and malformed totals passed.');
+
+function materialsBudgetFixture(finalTotal=0, finalComponents=Array(5).fill(null)) {
+  const fixture = runtime();
+  const item = fixture.c.tables.Budget_Item[0];
+  item.Budget_Ttl = finalTotal;
+  fields.forEach((field, index) => { item[field] = finalComponents[index]; });
+  fixture.c.tables.Budget_Modification.push({
+    ID:301, Budget:61, Budget_Item:71, Status:'Approved', Modification_Type:'Increase',
+    Amount:116203.63, Labor_Budget:6967.31, Materials_Budget:85638, Equipment_Budget:22098.32,
+    Subcontractor_Budget:0, Other_Budget:1500
+  });
+  return fixture;
+}
+
+function materialsPurchaseOrder(amount) {
+  const request = payload({amount});
+  delete request.reallocation;
+  request.expectedBalances = {'71':'11620363'};
+  request.expectedComponentBalances = {'71|2':'8563800'};
+  request.expectedComponentPendingModifications = {'71|2':'0'};
+  Object.assign(request.lines[0], {description:'Base material', costElement:'2', costCode:'C_EP01-3245-2'});
+  return request;
+}
+
+for (const [amount, addedMaterialsBudget] of [['84546.00',0], ['85638.00',0], ['85638.01',0.01]]) {
+  const fixture = materialsBudgetFixture();
+  const before = fixture.tables();
+  const read = balances(fixture);
+  assert.equal(read.success, true, JSON.stringify(read));
+  const [balance] = read.balances;
+  assert.equal(balance.finalCents, '0');
+  assert.equal(balance.availableCents, '11620363');
+  assert.equal(balance.componentBaselineAvailable, true);
+  assert.deepEqual(balance.componentBalances.map(part => part.finalCents), ['0','0','0','0','0']);
+  const materials = balance.componentBalances[1];
+  assert.equal(materials.modCents, '8563800');
+  assert.equal(materials.availableCents, '8563800');
+  assert.deepEqual(fixture.tables(), before, 'Balance reads never backfill native budget records');
+
+  const request = materialsPurchaseOrder(amount);
+  if (addedMaterialsBudget) request.modificationClassification = 'Constr';
+  const submitted = fixture.call(request);
+  assert.equal(submitted.success, true, JSON.stringify(submitted));
+  const generated = fixture.tables().Budget_Modification.slice(1);
+  assert.equal(generated.length, addedMaterialsBudget ? 1 : 0);
+  if (addedMaterialsBudget) {
+    assert.equal(generated[0].Amount, addedMaterialsBudget);
+    assert.equal(generated[0].Type_field, 'Constr');
+    assert.deepEqual(fields.map(field => generated[0][field]), [0,addedMaterialsBudget,0,0,0]);
+  }
+}
+
+const staleMaterialsBalance = materialsBudgetFixture();
+const staleMaterialsRequest = materialsPurchaseOrder('84546.00');
+staleMaterialsRequest.expectedComponentBalances['71|2'] = '8563801';
+const beforeStaleMaterials = staleMaterialsBalance.tables();
+const staleMaterialsResult = staleMaterialsBalance.call(staleMaterialsRequest);
+assert.equal(staleMaterialsResult.success, false);
+assert.match(staleMaterialsResult.error, /Component balances changed/);
+assertNoBusinessWrites(staleMaterialsBalance, beforeStaleMaterials);
+
+for (const [total, parts, expectedFinal] of [
+  [0,[null,0,null,0,null],'0'],
+  [0,[10,-10,0,0,0],'-1000'],
+  [0,[1,null,null,null,null],null],
+  [0,[0.0001,null,null,null,null],null],
+  [1,[null,null,null,null,null],null],
+  [null,[null,null,null,null,null],null]
+]) {
+  const read = balances(materialsBudgetFixture(total, parts));
+  assert.equal(read.success, true, JSON.stringify(read));
+  const [balance] = read.balances;
+  assert.equal(balance.componentBaselineAvailable, expectedFinal !== null);
+  assert.equal(balance.componentBalances[1].finalCents, expectedFinal);
+  assert.equal(balance.componentBalances[1].modCents, '8563800');
+}
+const subcentFinal = balances(materialsBudgetFixture(0.0001));
+assert.equal(subcentFinal.success, false);
+assert.match(subcentFinal.error, /Final Budget amount cannot be read exactly/);
+
+const unknownIssued = materialsBudgetFixture();
+unknownIssued.c.tables.Payment_Request.push({ID:302,Budget:61,Request_Type:'Purchase Order',Budget_Item:71,Request_Amount:10,Element:null,PO_Revision:''});
+const unknownIssuedBalance = balances(unknownIssued).balances[0];
+assert.equal(unknownIssuedBalance.unallocatedIssuedCents, '1000');
+assert.equal(unknownIssuedBalance.componentBaselineAvailable, false);
+
+const unknownApproved = materialsBudgetFixture();
+for (const [id, type] of [[302,'Increase'],[303,'Decrease']]) {
+  unknownApproved.c.tables.Budget_Modification.push({ID:id,Budget:61,Budget_Item:71,Status:'Approved',Modification_Type:type,Amount:10});
+}
+const unknownApprovedBalance = balances(unknownApproved).balances[0];
+assert.equal(unknownApprovedBalance.unallocatedModificationCents, '0');
+assert.equal(unknownApprovedBalance.unallocatedModificationCount, 2);
+assert.equal(unknownApprovedBalance.componentBaselineAvailable, false);
+assert.equal(unknownApprovedBalance.componentBalances[1].modCents, '8563800');
+
+const unknownReserved = materialsBudgetFixture(1);
+const aggregateRequest = materialsPurchaseOrder('116205.00');
+aggregateRequest.expectedBalances['71'] = '11620463';
+aggregateRequest.expectedComponentBalances = {};
+aggregateRequest.expectedComponentPendingModifications = {};
+const aggregateSubmission = unknownReserved.call(aggregateRequest);
+assert.equal(aggregateSubmission.success, true, JSON.stringify(aggregateSubmission));
+assert.equal(aggregateSubmission.snapshot.approvalBundle.modifications[0].components ?? null, null);
+unknownReserved.c.tables.Budget_Item[0].Budget_Ttl = 0;
+const unknownReservedBalance = balances(unknownReserved).balances[0];
+assert.equal(unknownReservedBalance.pendingModificationCents, '37');
+assert.equal(unknownReservedBalance.componentBaselineAvailable, false);
+console.log('Zero original PO budgets: authoritative Materials balance, exact funding edge, allocated one-cent BudMod, stale expectations, and unknown baselines passed.');

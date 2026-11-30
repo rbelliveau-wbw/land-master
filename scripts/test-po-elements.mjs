@@ -45,11 +45,29 @@ unknown=PO.elementAllocations([{...lines[0],finalAmount:'typing'}],[balance],own
 unknown=PO.elementAllocations(lines,[balance],own,[{...ownMods[0],components:null}])[0];assert.equal(unknown.elements[0].pending,null);assert.equal(unknown.elements[0].shortfall,null);assert.equal(unknown.elements[0].remaining,6600n,'unallocated pending modification cannot erase known reservation arithmetic');
 
 const missing={...balance,componentBaselineAvailable:false,componentBalances:components.map(part=>({...part,finalCents:null,availableCents:null}))};
+result=PO.elementAllocations(lines,[missing],own,ownMods)[0];
+assert.equal(result.elements[0].modifications,1000n,'known approved element amounts remain visible without the original split');
+assert.equal(result.elements[0].modified,null,'an unknown nonzero original split cannot appear as a verified revised budget');
+assert.equal(result.elements[0].shortfall,null,'unknown original elements retain the established cost-code fallback');
 result=PO.elementAllocations(lines,[missing],own,ownMods,{[ID]:'5'})[0];
 assert.equal(result.derivedBaseline,true);assert.equal(result.elements[0].final,0n);assert.equal(result.elements[4].final,35000n,'department fallback puts the aggregate only in its specified element');
 assert.equal(result.elements[0].modifications,1000n);assert.equal(result.elements[0].existingPOs,3200n,'department fallback retains actual element modifications and reservations');
 result=PO.elementAllocations(lines,[balance],own,ownMods,{[ID]:'5'})[0];assert.equal(result.derivedBaseline,false);assert.equal(result.elements[0].final,10000n,'explicit native baseline always wins over a department default');
 result=PO.elementAllocations([{...lines[0],budgetItemId:OTHER}],[balance],own,ownMods,{[ID]:'5'})[0];assert.equal(result.elements[0].final,null,'another item never receives this item\'s baseline');
+
+const approved=[696731n,8563800n,2209832n,0n,150000n];
+const zeroBase={...balance,finalCents:'0',modCents:'11620363',issuedCents:'8454600',availableCents:'3165763',pendingModificationCents:'0',componentBalances:approved.map((amount,i)=>{
+  const committed=i===1?8454600n:0n;
+  return {costElement:String(i+1),finalCents:'0',modCents:String(amount),issuedCents:String(committed),availableCents:String(amount-committed),pendingModificationCents:'0'};
+})};
+const materialLine={key:'materials',budgetItemId:ID,costElement:'2',finalAmount:'84546.00'};
+const materials=PO.elementAllocations([materialLine],[zeroBase],[materialLine])[0].elements[1];
+assert.equal(materials.final,0n);
+assert.equal(materials.modifications,8563800n);
+assert.equal(materials.modified,8563800n);
+assert.equal(materials.existingPOs,0n,'the viewed PO is not counted as an existing commitment to itself');
+assert.equal(materials.available,8563800n);
+assert.equal(materials.remaining,109200n);
 
 const source=fs.readFileSync('widgets/budget-manager/src/app/po-ui.js','utf8');
 assert.ok(source.includes("name==='costElement'?root.LMPO.elements"));
