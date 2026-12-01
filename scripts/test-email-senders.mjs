@@ -23,4 +23,9 @@ for (const directory of ['creator/functions', 'creator/workflows']) {
   }
 }
 assert.ok(checked > 0, 'Must inspect application sendmail senders');
+
+const legalRecordNotification = fs.readFileSync('creator/functions/notifyLegalRecordAdded.dg', 'utf8');
+const legalUrl = legalRecordNotification.match(/viewUrl = "([^"]+)";/)?.[1];
+assert.equal(legalUrl, 'https://creatorapp.zoho.com/wbdevelopment/land-master/#Page:Legal');
+assert.match(legalRecordNotification, /href='" \+ viewUrl \+ "'[^>]*>Open Legal<\/a>/);
 console.log(`Application email sender checks passed (${checked} sendmail blocks).`);
