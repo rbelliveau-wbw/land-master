@@ -173,7 +173,7 @@ map handlePurchaseOrderApproval(map request)
 						}
 					}
 				}
-				currentFunding = thisapp.poBudgetBalances(po.Budget.toString());
+				currentFunding = thisapp.poBudgetBalancesForItems(po.Budget.toString(),fundingItems.keys());
 				if(currentFunding.get("success") != true || currentFunding.get("reallocationContract") != "po-reallocation-v1") { fundingError = "Current component availability could not be verified. Refresh before approving."; }
 				else
 				{
@@ -284,38 +284,57 @@ map handlePurchaseOrderApproval(map request)
 		}
 		if(saved.get("approvalState") == "Approved")
 		{
-			financial = thisapp.poBudgetBalances(po.Budget.toString());
+			// Verify the same persisted totals without recalculating unrelated cost codes.
+			savedBundle = saved.get("approvalBundle");
+			savedModifications = savedBundle.get("modifications");
+			verificationItems = Map();
+			for each modification in savedModifications
+			{
+				verificationItems.put(modification.get("budgetItemId"),true);
+			}
+			if(savedModifications.size() == 0)
+			{
+				for each savedLine in saved.get("lines")
+				{
+					verificationItems.put(savedLine.get("budgetItemId"),true);
+				}
+			}
+			verificationScope = verificationItems.keys();
+			if(verificationScope.size() == 0)
+			{
+				result.put("writeState","unknown");
+				result.put("error","Approved PO balances could not be verified.");
+				return result;
+			}
+			financial = thisapp.poBudgetBalancesForItems(po.Budget.toString(),verificationScope);
 			if(financial.get("success") != true)
 			{
 				result.put("writeState","unknown");
 				result.put("error","Approved PO balances could not be verified.");
 				return result;
 			}
-			savedBundle = saved.get("approvalBundle");
-			savedModifications = savedBundle.get("modifications");
-			for each  modification in savedModifications
+			financialByItem = Map();
+			for each balance in financial.get("balances")
 			{
-				item = Budget_Item[ID == modification.get("budgetItemId").toLong()];
-				matched = false;
-				for each  balance in financial.get("balances")
-				{
-					if(balance.get("budgetItemId") == modification.get("budgetItemId"))
-					{
-						matched = true;
-						expectedCents = balance.get("finalCents").toLong() + balance.get("modCents").toLong();
-						actualText = thisapp.poCurrencyString(ifnull(item.Revised_Final,0).toString());
-						if(actualText == "" || actualText.replaceAll("[.]","").toLong() != expectedCents)
-						{
-							result.put("writeState","unknown");
-							result.put("error","Approved modification totals could not be verified.");
-							return result;
-						}
-					}
-				}
-				if(matched != true)
+				financialByItem.put(balance.get("budgetItemId"),balance);
+			}
+			for each modification in savedModifications
+			{
+				itemKey = modification.get("budgetItemId");
+				balance = financialByItem.get(itemKey);
+				if(balance == null)
 				{
 					result.put("writeState","unknown");
 					result.put("error","An approved item balance is unavailable.");
+					return result;
+				}
+				item = Budget_Item[ID == itemKey.toLong()];
+				expectedCents = balance.get("finalCents").toLong() + balance.get("modCents").toLong();
+				actualText = thisapp.poCurrencyString(ifnull(item.Revised_Final,0).toString());
+				if(actualText == "" || actualText.replaceAll("[.]","").toLong() != expectedCents)
+				{
+					result.put("writeState","unknown");
+					result.put("error","Approved modification totals could not be verified.");
 					return result;
 				}
 			}

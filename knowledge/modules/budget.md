@@ -3077,3 +3077,25 @@ The existing Manage Purchase Order API's Balances response advertises this
 feature once the Creator managePurchaseOrder function is published. Deploy the
 widget independently and promote the Creator function to enable the control in
 each environment. To roll back the widget, remap that environment to 122.29.156.
+
+## Final PO Approval Capacity and Line Totals (122.29.160)
+
+Final PO approval uses the existing selected-item balance reader for the locked
+funding check and the persisted financial verification. Funding covers the
+current PO lines and linked component changes. Verification covers the items
+with approved modifications, or the PO lines if there are no modifications.
+The reader still verifies phase PO history. Snapshot reads format each distinct
+amount, multiply each distinct quantity/price pair, and verify each distinct
+budget item once per snapshot, while validating every saved line. Authorization, approval order,
+funding rules, cent arithmetic, item and phase rollups, recovery and outcome
+email behavior continue through the existing code paths.
+
+Budget Manager scopes the PO ledger's visually hidden styles to the labels.
+The read-only amount overlay continues to display the current calculated value
+and the native field retains the same value and accessibility.
+
+Publish `handlePurchaseOrderApproval` and `poSnapshot` together in Creator. The existing Manage Purchase Order APIs and Creator forms and
+fields retain their contracts. Frontend rollback is Budget Manager 122.29.159.
+Native rollback restores both previous function bodies. Native Development QA
+verified final approval and rollup on a 125-line PO and on a one-line PO with
+227 budget items and 120 historical POs. Each sent one test email to the owner.
