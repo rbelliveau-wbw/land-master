@@ -1,0 +1,8 @@
+{
+  "widget": "budget-manager",
+  "version": "122.29.160",
+  "created_at": "2026-12-02T21:03:32.274Z",
+  "source": "widgets/budget-manager/src/app/widget.html",
+  "source_sha256": "94e3627bc16353719ce04122bff8f8cc57fe438153030e946173bc8b89e7e01f",
+  "status": "candidate"
+}
