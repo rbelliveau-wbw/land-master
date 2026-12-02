@@ -68,5 +68,23 @@ h.model.Acquisition_Email='  max@example.com  ';
 assert.equal(h.widget.buildHeaderData(h.model,h.widget.modelToCalc(h.model)).Acquisition_Email,'max@example.com','email validation and header serialization agree');
 assert.equal(h.widget.validateLOISubformDraft(loi()).length,0,'optional blanks remain valid');
 assert.equal(h.widget.validateLOISubformDraft({...loi(),Acquisition_Email:'  max@example.com  ',Earnest_Money:'10000.123456'}).length,0,'valid precision and surrounding email whitespace');
+const savedOffers=[];
+const draftFixture=await saveFixture({invoke:(config,storage,body)=>{
+  if(body.op!=='save_loi')return;
+  savedOffers.push(body.loi);
+  return {code:3000,result:JSON.stringify({success:true,loiWorksheetId:'441092600000009001',
+    propertyMap:[{tempId:'tract',id:'441092600000009002'}]})};
+}});
+Object.assign(draftFixture.widget.S.ed,{loiDirty:true,loi:{...loi(),Buyer_Broker:'',Amount_Per_Acre:'13',
+  newProperties:[{tempId:'tract',Common_Name:'Draft Tract',Acres:'5'}]}});
+await draftFixture.widget.saveProforma();
+assert.equal(savedOffers.length,1,'incomplete Offer reaches Save_PF');
+assert.equal(savedOffers[0].worksheet.Company,undefined);
+assert.equal(savedOffers[0].worksheet.Buyer_Broker,'');
+assert.equal(savedOffers[0].worksheet.Amount_Per_Acre,'13');
+assert.equal(savedOffers[0].newProperties[0].County,'');
+assert.equal(savedOffers[0].newProperties[0].sellerRef,'');
+assert.equal(savedOffers[0].newProperties[0].TerraVault_URL,'');
+assert.equal(draftFixture.widget.S.ed.loiDirty,false,'acknowledged incomplete Offer is saved');
 await h.widget.saveProforma();assert.equal(h.widget.S.ed.dirty,false,'valid financial save still succeeds');
 console.log('PASS Pro Forma typed validation: '+scenarios.length+' rejected drafts dispatch zero writes; optional blanks, valid email/phone/date/URL, precision, and valid financial save preserved.');
