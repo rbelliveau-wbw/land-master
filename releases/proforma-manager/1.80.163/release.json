@@ -1,0 +1,8 @@
+{
+  "widget": "proforma-manager",
+  "version": "1.80.163",
+  "created_at": "2026-12-02T21:23:07.751Z",
+  "source": "widgets/proforma-manager/src/app/widget.html",
+  "source_sha256": "5a97b1c45a65974ecba8f9876f9f4d4cee8414a55c52b65680ef8440eea81481",
+  "status": "candidate"
+}

@@ -8,27 +8,27 @@
 <script src="runtime-context.js"></script>
 <script src="creator-data.js"></script>
 <script src="pf-controller.js"></script>
-<script src="pf-save-verification.js?v=1.80.161"></script>
-<script src="pf-save-audit.js?v=1.80.161"></script>
-<script src="pf-input-rules.js?v=1.80.161"></script>
-<script src="pf-input-validation.js?v=1.80.161"></script>
-<script src="pf-progress.js?v=1.80.161"></script>
+<script src="pf-save-verification.js?v=1.80.163"></script>
+<script src="pf-save-audit.js?v=1.80.163"></script>
+<script src="pf-input-rules.js?v=1.80.163"></script>
+<script src="pf-input-validation.js?v=1.80.163"></script>
+<script src="pf-progress.js?v=1.80.163"></script>
 <script src="phase-sales-engine.js"></script>
 <script src="phase-month-picker.js"></script>
-<script src="location-pickers.js?v=1.80.161" defer></script>
-<link rel="stylesheet" href="location-pickers.css?v=1.80.161">
-<link rel="stylesheet" href="interaction-motion.css?v=1.80.161">
-<script src="interaction-motion.js?v=1.80.161"></script>
-<script src="interaction-surfaces.js?v=1.80.161"></script>
-<script src="number-edit-commit.js?v=1.80.161"></script>
-<script src="number-transitions.js?v=1.80.161"></script>
-<script src="number-views.js?v=1.80.161"></script>
-<link rel="stylesheet" href="number-transitions.css?v=1.80.161">
+<script src="location-pickers.js?v=1.80.163" defer></script>
+<link rel="stylesheet" href="location-pickers.css?v=1.80.163">
+<link rel="stylesheet" href="interaction-motion.css?v=1.80.163">
+<script src="interaction-motion.js?v=1.80.163"></script>
+<script src="interaction-surfaces.js?v=1.80.163"></script>
+<script src="number-edit-commit.js?v=1.80.163"></script>
+<script src="number-transitions.js?v=1.80.163"></script>
+<script src="number-views.js?v=1.80.163"></script>
+<link rel="stylesheet" href="number-transitions.css?v=1.80.163">
 <script src="budget-transfer-model.js?v=1.80.61"></script>
-<script src="budget-transfer-ui.js?v=1.80.161"></script>
-<link rel="stylesheet" href="budget-transfer.css?v=1.80.161">
-<script src="comments.js?v=1.80.161"></script>
-<link rel="stylesheet" href="comments.css?v=1.80.161">
+<script src="budget-transfer-ui.js?v=1.80.163"></script>
+<link rel="stylesheet" href="budget-transfer.css?v=1.80.163">
+<script src="comments.js?v=1.80.163"></script>
+<link rel="stylesheet" href="comments.css?v=1.80.163">
 <link rel="stylesheet" href="phase-month-picker.css">
 <style>
 /* ── TOKENS ── matches Budget Manager chrome ── */
@@ -1857,8 +1857,8 @@ table.mp tr.nonmaster td{color:var(--faint);font-style:italic}
 .pf-attachment-modal[hidden]{display:none}.pf-attachment-modal{position:fixed;inset:0;z-index:9400;display:grid;place-items:center;background:rgba(11,25,46,.45);backdrop-filter:blur(2px);padding:18px}.pf-attachment-modal-dialog{position:relative;width:min(940px,100%);max-height:90vh;display:flex;flex-direction:column;background:#fff;border-radius:14px;border-top:4px solid #285b97;box-shadow:0 24px 70px rgba(9,29,57,.3);overflow:hidden}.pf-attachment-modal-panel{min-height:0;overflow:auto}.pf-attachment-modal .sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.pf-attachment-modal .pf-attachment-card-head{position:sticky;top:0;z-index:1;padding-right:66px}.pf-attachment-modal .pf-attachment-record-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf-attachment-modal-close{position:absolute;right:18px;top:15px;z-index:2;width:32px;height:32px;box-sizing:border-box;padding:0;display:grid;place-items:center;background:#f8fafc;border:1px solid #cbd9eb;border-radius:9px;color:#94a3b8;cursor:pointer}.pf-attachment-modal-close svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.pf-attachment-modal-close:hover{background:#eef2f8}.pf-attachment-modal-close:focus-visible{outline:2px solid #2563eb;outline-offset:2px}.pf-attachment-modal-close:disabled{opacity:.45;cursor:wait}
 </style>
 <link rel="stylesheet" href="report-layout.css?v=1.77.1">
-<script src="success-feedback.js?v=1.80.161"></script>
-<link rel="stylesheet" href="modal-layout.css?v=1.80.161">
+<script src="success-feedback.js?v=1.80.163"></script>
+<link rel="stylesheet" href="modal-layout.css?v=1.80.163">
 </head>
 <body>
 
@@ -2273,7 +2273,7 @@ table.mp tr.nonmaster td{color:var(--faint);font-style:italic}
 <script>
 (function(){
 "use strict";
-var PFW_VERSION="1.80.161";
+var PFW_VERSION="1.80.163";
 /* ════════════════════════════════════════════════════════════
    CONFIG — report/form link names (edit here if yours differ)
    ════════════════════════════════════════════════════════════ */
@@ -4611,6 +4611,19 @@ function sendApprovalsWhyIcon(gate){
     +esc(gate.reasons.join("; "))+'">?<span class="mi-tip"><b>Not ready to send</b>'
     +esc(sendApprovalsWhyText(gate))+'</span></span>';
 }
+function savedOfferApprovalErrors(rec){
+  return fetchLoiWorksheetRow(rec.ID).then(function(row){
+    if(!row)return [];
+    var offer=recordToLOIWorksheet(row,rec), errors=[];
+    LOI_BROKER_FIELDS.forEach(function(field){
+      if(!String(row[field[0]]||"").trim())errors.push("Enter "+field[1]+" or None.");
+    });
+    var acres=loiAcreCheck(rec,offer), price=loiPriceCheck(rec,offer);
+    if(acres.mismatch)errors.push("Property acres ("+acreText(acres.sum)+") must match Total Acres ("+acreText(acres.expected)+") on General Information.");
+    if(price.mismatch)errors.push("Amount Per Acre ("+fmt$(price.loi)+") must match Land Cost $ / Acre ("+fmt$(price.expected)+") on General Information.");
+    return errors;
+  });
+}
 function runStartProformaApproval(pfId){
   if(!pfReferencesReady()){
     var returnView=S.view;
@@ -4625,7 +4638,11 @@ function runStartProformaApproval(pfId){
       .then(function(openLOI){if(openLOI&&gate.loiFixable&&S.ed&&String(S.ed.id||"")===id)setPane("loi");});
   }
   var key=proformaApprovalSettingsKey(rec);S.approvalSettingsPending=id;setApprovalBusy(true);
-  return loadProformaApprovalSettings(rec,true).then(function(settings){
+  return savedOfferApprovalErrors(rec).then(function(errors){
+    if(errors.length)return uiConfirm({tone:"danger",title:"Review The Offer Before Sending",list:errors,okLabel:"Close",cancelLabel:false}).then(function(){return null;});
+    return loadProformaApprovalSettings(rec,true);
+  }).then(function(settings){
+    if(!settings)return;
     var confirmGate=proformaSendApprovalsGate(rec);
     if(key!==proformaApprovalSettingsKey(rec)||!confirmGate.can)throw new Error("This Pro Forma changed. Save it and refresh the approval route.");
     return uiConfirm({tone:confirmGate.offerOverride?"offer-warning":"default",kicker:false,title:confirmGate.offerOverride?"Send With Incomplete Offer?":"Send For Approvals?",message:confirmGate.offerOverride?'The Offer tab for "'+String(rec.Name||"this Pro Forma")+'" is incomplete. You can still send it for approvals, but:':'Are you sure you want to send "'+String(rec.Name||"this Pro Forma")+'" for approvals?',list:confirmGate.offerOverride?[
@@ -9056,10 +9073,7 @@ function recordToLOIWorksheet(rec,pf){
   ["Response_Date","Assumed_Effective_Date","Projected_Hard_Close_Date","Earnest_Money_Due_Date"].forEach(function(k){ if(rec[k]!=null) m[k]=loiDate(rec[k]); });
   m.Agreement_Type=loiAgreementType(m.Agreement_Type);
   if(!m.Assumed_Effective_Date)m.Assumed_Effective_Date=loiToday();
-  /* A worksheet written before the brokers were surfaced has them stored blank; land it
-     on the same None default a fresh one gets, so an untouched LOI is not born failing its
-     own required check. */
-  LOI_BROKER_FIELDS.forEach(function(p){ if(!String(m[p[0]]==null?"":m[p[0]]).trim()) m[p[0]]=LOI_BROKER_DEFAULT; });
+  LOI_BROKER_FIELDS.forEach(function(p){ m[p[0]]=String(rec[p[0]]||""); });
   if(!String(m.Special_Provisions==null?"":m.Special_Provisions).trim())m.Special_Provisions="None";
   m.Proforma=lookupIdLoose(rec.Proforma)||String(pf&&pf.ID||"");
   m.Contract=lookupIdLoose(rec.Contract);
@@ -9133,13 +9147,12 @@ function validateLOISubformDraft(l){
   [["Response_Date","Response Date"],["Assumed_Effective_Date","Effective Date"],["Projected_Hard_Close_Date","Projected Hard Close"]].forEach(function(p){
     if(!loiValidDate(l[p[0]]))errs.push(p[1]+": enter a valid date as YYYY-MM-DD.");
   });
-  LOI_BROKER_FIELDS.forEach(function(p){
-    if(!String(l[p[0]]==null?"":l[p[0]]).trim()) errs.push(p[1]+' is required \u2014 enter "None" if there is no broker on that side');
+  pendingSellerRows(l).forEach(function(r,idx){
+    if(!String(r.Builder_Name||"").trim())errs.push("Enter a name for New Seller row "+(idx+1)+".");
   });
-  pendingSellerRows(l).forEach(function(r,idx){if(!String(r.Builder_Name||"").trim())errs.push("New Seller row "+(idx+1)+" needs Seller Name");});
-  var hasProperties=(l.propertyIds||[]).length||pendingPropertyRows(l).length;if(hasProperties&&!l.Company)errs.push("Select the Purchasing Company before saving Properties");
-  (l.propertyIds||[]).forEach(function(pid){var a=l.propertyAssignments[pid]||{};var pr=byId(S.properties,pid)||{};if(!a.sellerId)errs.push(propertyName(pr)+" needs a Seller");if(!String(pr.TerraVault_URL||"").trim())errs.push(propertyName(pr)+" needs a TerraVault URL");});
-  pendingPropertyRows(l).forEach(function(r,idx){var n=idx+1;if(!String(r.Common_Name||"").trim()&&!String(r.Property_ID||"").trim())errs.push("New Property row "+n+" needs Common Name or CAD / Property ID");if(!String(r.County||"").trim())errs.push("New Property row "+n+" needs County");if(!String(r.sellerRef||"").trim())errs.push("New Property row "+n+" needs a Seller");if(!String(r.TerraVault_URL||"").trim())errs.push("New Property row "+n+" needs a TerraVault URL");});
+  pendingPropertyRows(l).forEach(function(r,idx){
+    if(!String(r.Common_Name||"").trim()&&!String(r.Property_ID||"").trim())errs.push("Enter a Common Name or CAD / Property ID for New Property row "+(idx+1)+".");
+  });
   return errs;
 }
 function createPendingLOISubformRecords(l,pfId){
@@ -9820,9 +9833,8 @@ function acreText(v){
   var n=acreRound(v);
   return fmtN(n, (Math.round(n*10000)%100===0) ? 2 : 4);
 }
-function loiAcreCheck(m){
+function loiAcreCheck(m,l){
   var out={rows:0, sum:0, expected:num(m&&m.Total_Acres), delta:0, mismatch:false};
-  var l=(S.ed&&S.ed.loi)||null;
   if(!l) return out;
   var acres=0, rows=0;
   (l.propertyIds||[]).forEach(function(id){
@@ -9846,7 +9858,7 @@ function loiAcreCheck(m){
 function loiAcreLive(){
   var m=S.ed&&S.ed.model;
   if(!m) return null;
-  var ac=loiAcreCheck(m);
+  var ac=loiAcreCheck(m,S.ed.loi);
   if(!ac.rows || !(ac.expected>0)) return null;
   return ac;
 }
@@ -9885,9 +9897,8 @@ function refreshLoiAcreField(){
    LOI priced differently from the underwriting is exactly what the approvers must not
    receive. Same shape as loiAcreCheck: exact match, compared in cents, only judged once
    both sides carry a value. */
-function loiPriceCheck(m){
+function loiPriceCheck(m,l){
   var out={loi:0, expected:num(m&&m.Land_Cost_Acre), delta:0, has:false, mismatch:false};
-  var l=(S.ed&&S.ed.loi)||null;
   if(!l) return out;
   var raw=String(l.Amount_Per_Acre==null?"":l.Amount_Per_Acre).trim();
   if(!raw || !(out.expected>0)) return out;
@@ -9900,7 +9911,7 @@ function loiPriceCheck(m){
 function loiPriceLive(){
   var m=S.ed&&S.ed.model;
   if(!m) return null;
-  var pc=loiPriceCheck(m);
+  var pc=loiPriceCheck(m,S.ed.loi);
   return pc.has?pc:null;
 }
 function loiPriceStateClass(){
@@ -11401,7 +11412,6 @@ function pfValidateLOIInputs(l){
   });
   Object.keys(l._editedProperties||{}).filter(function(id){return (l.propertyIds||[]).map(String).indexOf(id)>=0;}).forEach(function(id){
     var row=byId(S.properties,id);if(!row){errors.push("An edited Property is unavailable; reload record options.");return;}
-    if(!String(row.County||"").trim())errors.push("Property "+propertyName(row)+": County is required.");
     add("Property",row,propertyKeys,"Property "+propertyName(row));unique(row,"Property_ID",seenIds,S.properties,"Property "+propertyName(row));
   });
   var sellerRefs=(l.sellerIds||[]).map(String).concat(sellers.map(function(row){return String(row.tempId);}));
@@ -11548,16 +11558,6 @@ function validateModel(m){
     return (hasVal(r.Lot_Size_Ft)||hasVal(r.Lot_Count)||hasVal(r.Price_LF))
       && !(num(r.Lot_Size_Ft)>0 && num(r.Lot_Count)>0 && num(r.Price_LF)>0);
   })) err("gen","Complete every Lot Mix row — each needs lot size, count, and $/LF.");
-  var acreCheck=loiAcreCheck(m);
-  if(acreCheck.mismatch){
-    err("loi","Property acres ("+acreText(acreCheck.sum)+") must match Total Acres ("+acreText(acreCheck.expected)+") exactly — "
-      +(acreCheck.delta>0?"over":"under")+" by "+acreText(Math.abs(acreCheck.delta))+".");
-  }
-  var priceCheck=loiPriceCheck(m);
-  if(priceCheck.mismatch){
-    err("loi","Amount Per Acre ("+fmt$(priceCheck.loi)+") must match Land Cost $ / Acre ("+fmt$(priceCheck.expected)+") on General Information — "
-      +(priceCheck.delta>0?"over":"under")+" by "+fmt$(Math.abs(priceCheck.delta))+".");
-  }
   if(!(intN(m.Engineering_Length_Months)>0)) err("sched","Engineering Length must be at least 1 month.");
   try{phaseSalesPlan(m);}catch(phaseError){err("lotsales",String(phaseError.message||phaseError));}
   if(!(intN(m.Construction_Length)>0)) err("sched","Pick a Construction Length.");
