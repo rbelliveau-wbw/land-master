@@ -18,6 +18,7 @@ const c=vm.createContext({
  esc:v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),
  perms:()=>({sendApprovals:true,editAll:false,apprAll:false}),userOwnsPf:r=>!!r.mine,boolValue:v=>v===true,
  proformaApprovalReadiness:()=>({ready:true,issues:[]}),pfReferencesReady:()=>true,
+ savedOfferApprovalErrors:async()=>[],
  canViewProformaApprovals:()=>true,canEditProformaApprovalRow:()=>false,
  document:{querySelector:()=>host},auditLog(){},errMeta:e=>({message:e.message}),
  setApprovalBusy(value){c.S.approvalBusy=value;},setPane(){},pfApprovalProgress:null,
@@ -130,6 +131,7 @@ const offerTest=vm.createContext({
  proformaApprovalState:()=>offerTest.state||{started:false,complete:false},
  proformaApprovalReadiness:()=>offerTest.readiness||{ready:false,issues:['Select a Purchasing Company','Add at least one Seller record','Add at least one Property record']},
  pfReferencesReady:()=>true,proformaApprovalSettingsKey:rec=>rec.ID,
+ savedOfferApprovalErrors:async()=>offerTest.savedErrors||[],
  loadProformaApprovalSettings:()=>Promise.resolve(snapshot),setApprovalBusy:value=>{offerTest.S.approvalBusy=value;},
  pfApprovalProgress:null,auditLog(){},errMeta:e=>e,renderApprovalPane(){},
  confirmations:[],sent:[],answer:false,
@@ -145,6 +147,11 @@ const warning=offerTest.confirmations[0];assert.equal(warning.title,'Send With I
 assert.match(warning.list.join(' '),/emails and PDFs/);assert.match(warning.list.join(' '),/acreage and estimated price/);assert.match(warning.list.join(' '),/Legal submission and PSA\/LOI/);
 assert.deepEqual(Array.from(warning.steps),['VP — waco-vp@example.com','COO — coo@example.com']);
 offerTest.answer=true;await offerTest.runStartProformaApproval(offerPf.ID);assert.equal(offerTest.sent.length,1);assert.equal(offerTest.sent[0].id,offerPf.ID);
+offerTest.savedErrors=['Property acres must match Total Acres on General Information.'];offerTest.confirmations=[];
+await offerTest.runStartProformaApproval(offerPf.ID);
+assert.equal(offerTest.sent.length,1,'saved financial mismatch cannot be overridden');
+assert.deepEqual(offerTest.confirmations[0].list,offerTest.savedErrors);
+offerTest.savedErrors=[];
 offerTest.readiness={ready:true,issues:[]};offerTest.confirmations=[];await offerTest.runStartProformaApproval(offerPf.ID);
 assert.equal(offerTest.confirmations[0].okLabel,'Send For Approvals');assert.equal(offerTest.confirmations[0].list.length,0,'complete Offers retain ordinary confirmation');
 offerTest.readiness=null;

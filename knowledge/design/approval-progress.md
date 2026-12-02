@@ -56,6 +56,11 @@ This is Robby's preferred interaction for sending, advancing, rejecting, and com
 The Pro Forma Send for Approvals tooltip directs users to complete the Offer:
 "Complete all required fields in the Offer section before sending for approval."
 Once its deferred options load, retain the specific missing-field reasons.
+Draft saves accept missing company, broker and parcel details. Supplied values
+still need valid formats, and new shared catalog rows need an identifying name
+or property ID. When sending for approval, check the saved worksheet for broker
+entries and compare property acreage and amount per acre with General Information.
+Resolve those discrepancies before confirmation.
 For Pro Forma users with Edit All Proformas, known incomplete Offer details
 become a Send Anyway confirmation instead of a submission blocker. Explain
 blank/incomplete approval emails/PDFs, Offer acreage/estimated price and Legal
