@@ -1,3 +1,11 @@
+## Focus Handling — 122.29.161
+
+Budget Manager handles focus events that target the document without raising a
+browser error or attempting to save an approval recipient. Leaving an edited
+recipient field still saves the new value once. This widget release requires no
+Creator publication. Roll back by mapping Budget Manager Production to
+122.29.160 and deploying Pages.
+
 ## Budget Modification Approval Cards — 122.29.158
 
 The Modification Approvals section keeps its route strip above plain-text recipient rows. The navy card header shows the item, amount, approval badge and actions. The saved approval timestamp appears below the header when available. Completed route markers replace repeated visible Approved labels in the recipient rows. Existing recipient editing and approval permissions still apply. Roll back by mapping Budget Manager Production to 122.29.157 and deploying Pages.
