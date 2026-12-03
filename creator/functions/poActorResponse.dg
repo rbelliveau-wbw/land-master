@@ -34,6 +34,7 @@ map poActorResponse(map response, string userAccessId)
 				}
 			}
 		}
+		editSnapshot.put("canSubmitSavedDraft",editActor.count() == 1 && editActor.Submit_Saved_Purchase_Orders == true && editBudget.count() == 1 && editBudget.Archived != true && editSnapshot.get("status") == "Draft" && editSnapshot.get("commitmentState") == "None" && editSnapshot.get("approvalState") == "Not Configured");
 		editSnapshot.put("canEditDraft",canEditDraft);
 		response.put("snapshot",editSnapshot);
 		terminalEmailOutcome = editSnapshot.get("approvalState") == "Approved" || editSnapshot.get("approvalState") == "Rejected";

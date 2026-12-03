@@ -23,6 +23,9 @@
     var duplicateIcon='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
     function canAmend(){return !model.reallocation&&!(model.approvalBundle&&model.approvalBundle.modifications.some(function(mod){return mod.componentReallocation===true;}))&&model.status==='Submitted'&&model.approvalState==='Pending'&&model.canEditInFlight===true&&!!(options.canEditInFlight&&options.canEditInFlight({ID:model.budgetId}));}
     function canCompose(){var budget={ID:model.budgetId},editor=options.canEdit?options.canEdit(budget):model.editable,creator=options.canCreate?options.canCreate(budget):editor;return !model.id?!!creator:!!(editor||model.status==='Draft'&&model.canEditDraft===true&&creator);}
+    function canSubmitSavedDraft(){
+      return !!model.id && model.canSubmitSavedDraft===true && model.status==='Draft' && model.loadState==='loaded' && !model.operationPending && !model.supplementRefreshing && model.attachmentTab!=='files' && !model.deleteFromList;
+    }
     function readOnly(){return model.supplementRefreshing||model.operationPending||model.preview||model.loadState==='loading'||model.loadState==='unavailable'||model.status==='Submitted'&&model.approvalState!=='Rejected'&&!canAmend()||!canCompose();}
     function canDelete(){return !model.operationPending&&!!(options.canDelete&&options.canDelete({ID:model.budgetId}))&&model.loadState==='loaded'&&model.id&&['Draft','Submitted'].includes(model.status);}
     function canCreateVendor(){return !!options.createVendor&&(!options.canCreateVendor||options.canCreateVendor({ID:model.budgetId}));}
@@ -110,7 +113,7 @@
           return '<option value="'+type+'"'+(model.modificationClassification===type?' selected':'')+'>'+type+'</option>';
         }).join('')+'</select></label></div><div class="po-total-amount"><span>TOTAL</span><strong data-po-total></strong></div></div>';
       card.querySelector('.po-body').innerHTML=html;
-      card.querySelector('footer').innerHTML='<span class="po-spacer"></span>'+(!locked?(canAmend()?'<button class="mbtn neutral" data-po-close>Close</button><button class="mbtn primary" data-po-save="Save">Save changes</button>':'<button class="mbtn neutral" data-po-save="Save">Save draft</button><button class="mbtn primary" data-po-save="Submit">'+(model.approvalState==='Rejected'?'Resubmit PO':'Submit PO')+'</button>'):'<button class="mbtn neutral" data-po-close>Close</button>');
+      card.querySelector('footer').innerHTML='<span class="po-spacer"></span>'+(!locked?(canAmend()?'<button class="mbtn neutral" data-po-close>Close</button><button class="mbtn primary" data-po-save="Save">Save changes</button>':'<button class="mbtn neutral" data-po-save="Save">Save draft</button><button class="mbtn primary" data-po-save="Submit">'+(model.approvalState==='Rejected'?'Resubmit PO':'Submit PO')+'</button>'):'<button class="mbtn neutral" data-po-close>Close</button>'+(canSubmitSavedDraft()?'<button type="button" class="mbtn primary" data-po-save="Submit">Submit PO</button>':''));
       if(model.originalPoId&&!locked)card.querySelector('footer').insertAdjacentHTML('afterbegin','<button class="mbtn neutral" type="button" data-po-refresh-supplement '+(model.supplementRefreshing?'disabled':'')+'>Refresh Approved Lines</button>');
       if(model.originalPoId)card.querySelector('footer').insertAdjacentHTML('afterbegin','<button class="mbtn neutral" type="button" data-po-open-supplement="'+esc(model.originalPoId)+'">Original PO</button>');
       if(model.operationPending)card.querySelector('footer').insertAdjacentHTML('beforeend','<button class="mbtn neutral" data-po-check-operation>Check Status</button>');
@@ -149,7 +152,7 @@
       function patchModificationType(hasModifications){
         var field=classification?.parentElement;
         if(!field)return;
-        var show=hasModifications&&model.modificationTypeSupported&&!readOnly();
+        var show=hasModifications&&model.modificationTypeSupported&&(!readOnly()||canSubmitSavedDraft());
         field.hidden=!show;
         classification.disabled=!show;
       }
@@ -166,26 +169,26 @@
       node.innerHTML='<div class="po-context-metrics"><span>Available <strong>'+money(root.LMPO.currency(available))+'</strong></span>'+(modification>0n?'<span class="po-context-mod">Net Modification <strong>'+(net>0n?'+':'')+money(root.LMPO.currency(net))+'</strong></span>':'<span class="po-context-remaining'+(remaining<0n?' is-negative':'')+'">Remaining <strong>'+money(root.LMPO.currency(remaining))+'</strong></span>')+'</div>';
       patchModificationType(modification>0n&&(!model.reallocation||!!(plan&&plan.available&&plan.valid)));
       patchApprovers(true,modification,net);
-      if(bundle||!canCompose())return;
+      if(bundle||(!canCompose()&&!canSubmitSavedDraft()))return;
       var hasMods=modification>0n,overrun=shortfall>0n||allocations.some(function(row){return row.remaining<0n;}),key=model.amount+'|'+hasMods+'|'+overrun+'|'+net.toString();if(model.previewKey===key)return;
       model.previewKey=key;model.previewRoles=null;model.previewState='loading';model.previewError='';clearTimeout(previewTimer);var own=generation,request=++previewGeneration;
       patchApprovers(true,modification,net);
-      previewTimer=setTimeout(async function(){if(!current()||generation!==own||previewGeneration!==request||progress)return;try{var response=await call({action:'PreviewApprovals',amount:model.amount,netBudgetChange:root.LMPO.currency(net),hasBudgetModification:hasMods,hasBudgetOverrun:overrun});if(!current()||generation!==own||previewGeneration!==request||progress)return;if(!response||response.contract!=='po-v1'||response.success!==true||!response.approvalPreview||!Array.isArray(response.approvalPreview.roles)||!response.approvalPreview.roles.length||response.approvalPreview.roles.some(function(row,index){return typeof row.role!=='string'||row.order!==index+1;})||response.approvalPreview.roles.map(function(row){return row.role;}).join('|')!==(net>=1000000n?'VP|CFO|COO':'VP|CFO'))throw new Error(response&&response.error||'Approval preview is unavailable.');model.previewRoles=response.approvalPreview.roles;model.previewState='loaded';}catch(e){if(!current()||generation!==own||previewGeneration!==request||progress)return;model.previewState='unavailable';model.previewError=e.message;}patchContext();},250);
+      previewTimer=setTimeout(async function(){if(!current()||generation!==own||previewGeneration!==request||progress)return;try{var response=await call({action:'PreviewApprovals',id:model.id||'',expectedRevision:model.revision||'',amount:model.amount,netBudgetChange:root.LMPO.currency(net),hasBudgetModification:hasMods,hasBudgetOverrun:overrun});if(!current()||generation!==own||previewGeneration!==request||progress)return;if(!response||response.contract!=='po-v1'||response.success!==true||!response.approvalPreview||!Array.isArray(response.approvalPreview.roles)||!response.approvalPreview.roles.length||response.approvalPreview.roles.some(function(row,index){return typeof row.role!=='string'||row.order!==index+1;})||response.approvalPreview.roles.map(function(row){return row.role;}).join('|')!==(net>=1000000n?'VP|CFO|COO':'VP|CFO'))throw new Error(response&&response.error||'Approval preview is unavailable.');model.previewRoles=response.approvalPreview.roles;model.previewState='loaded';}catch(e){if(!current()||generation!==own||previewGeneration!==request||progress)return;model.previewState='unavailable';model.previewError=e.message;}patchContext();},250);
     }
     function approverCount(){
       if(model.approvalBundle)return model.approvalBundle.rows.length;
-      if(!model.previewValid||!canCompose()||model.status==='Submitted')return null;
+      if(!model.previewValid||(!canCompose()&&!canSubmitSavedDraft())||model.status==='Submitted')return null;
       return model.previewState==='loaded'&&model.previewRoles?model.previewRoles.length:model.previewState==='loading'?'…':null;
     }
     function patchApprovers(valid,modification,net){
       model.previewValid=valid;
       var count=overlay.querySelector('[data-ra-extra-count="approvers"]'),number=approverCount();
-      if(count)count.textContent=number==null?(valid&&canCompose()&&model.previewState==='loading'?'…':'—'):String(number);
+      if(count)count.textContent=number==null?(valid&&(canCompose()||canSubmitSavedDraft())&&model.previewState==='loading'?'…':'—'):String(number);
       var box=overlay.querySelector('.po-approver-preview');if(!box)return;
       box.hidden=!!model.approvalBundle||progress||deleteReview;if(box.hidden)return;
-      var body=box.querySelector('[data-po-preview-body]'),scroll=body.scrollTop,available=valid&&canCompose()&&model.status!=='Submitted',roles=available&&model.previewState==='loaded'?model.previewRoles:null;
+      var body=box.querySelector('[data-po-preview-body]'),scroll=body.scrollTop,available=valid&&(canCompose()||canSubmitSavedDraft())&&model.status!=='Submitted',roles=available&&model.previewState==='loaded'?model.previewRoles:null;
       box.querySelector('[data-po-preview-caption]').textContent=available?(modification>0n?'Includes Budget Modifications':'Within Budget'):'';
-      body.innerHTML=!available?'<div class="po-preview-state" role="status">'+(model.status==='Submitted'||!canCompose()?'Approval details unavailable.':'Choose a budget item to see approvers.')+'</div>':'<div class="po-preview-context">'+(modification>0n?'Net Bud Mod <strong data-po-rea-value data-budget-item="total" data-element="" data-metric="po-net">'+(net>0n?'+':'')+money(root.LMPO.currency(net==null?modification:net))+'</strong> · Gross Changes <strong>'+money(root.LMPO.currency(modification))+'</strong> · One Approval Round':'CFO approval is required for this PO.')+'</div>'+(roles&&roles.length?'<ol class="po-preview-people">'+roles.map(function(person,index){return '<li><span class="po-preview-circle">'+esc(person.role)+'</span><div><strong>'+esc(person.name||person.role)+'</strong><span>'+esc(person.name?person.role:person.email||'Approver details available after Creator update')+'</span>'+(person.name&&person.email?'<small>'+esc(person.email)+'</small>':'')+'</div><span class="po-preview-order">'+(index+1)+'</span></li>';}).join('')+'</ol>':'<div class="po-preview-state '+(model.previewState==='unavailable'?'is-error':'')+'" role="status">'+esc(model.previewState==='unavailable'?model.previewError||'Approval preview unavailable':'Checking approvers…')+'</div>');
+      body.innerHTML=!available?'<div class="po-preview-state" role="status">'+(model.status==='Submitted'||(!canCompose()&&!canSubmitSavedDraft())?'Approval details unavailable.':'Choose a budget item to see approvers.')+'</div>':'<div class="po-preview-context">'+(modification>0n?'Net Bud Mod <strong data-po-rea-value data-budget-item="total" data-element="" data-metric="po-net">'+(net>0n?'+':'')+money(root.LMPO.currency(net==null?modification:net))+'</strong> · Gross Changes <strong>'+money(root.LMPO.currency(modification))+'</strong> · One Approval Round':'CFO approval is required for this PO.')+'</div>'+(roles&&roles.length?'<ol class="po-preview-people">'+roles.map(function(person,index){return '<li><span class="po-preview-circle">'+esc(person.role)+'</span><div><strong>'+esc(person.name||person.role)+'</strong><span>'+esc(person.name?person.role:person.email||'Approver details available after Creator update')+'</span>'+(person.name&&person.email?'<small>'+esc(person.email)+'</small>':'')+'</div><span class="po-preview-order">'+(index+1)+'</span></li>';}).join('')+'</ol>':'<div class="po-preview-state '+(model.previewState==='unavailable'?'is-error':'')+'" role="status">'+esc(model.previewState==='unavailable'?model.previewError||'Approval preview unavailable':'Checking approvers…')+'</div>');
       body.scrollTop=scroll;
     }
     function vendorStatus(message){if(!vendorDialog)return;var state=model.vendorCreation,node=vendorDialog.querySelector('[data-po-vendor-status]');node.textContent=message||'';node.hidden=!message;vendorDialog.querySelectorAll('input,[data-po-vendor-submit]').forEach(function(n){n.disabled=state.busy||state.unknown;});vendorDialog.querySelectorAll('[data-po-vendor-close]').forEach(function(n){n.disabled=state.busy;});vendorDialog.querySelector('[data-po-vendor-submit]').textContent=state.busy?'Creating…':'Add Vendor';fitDialog(vendorDialog.querySelector('.po-vendor-card'));}
@@ -305,10 +308,10 @@
       if(vendorDialog){if(event.target.dataset.poVendorField&&!model.vendorCreation.busy&&!model.vendorCreation.unknown)model.vendorCreation.data[event.target.dataset.poVendorField]=event.target.value;return;}
       if(!current()||progress)return;
       if(event.target.hasAttribute('data-po-approval-note')){model.approvalNote=event.target.value;return;}
-      if(readOnly())return;
       var target=event.target;
+      if(target.hasAttribute('data-po-modification-type')&&(!readOnly()||canSubmitSavedDraft())){model.modificationClassification=target.value;return;}
+      if(readOnly())return;
       if(target.hasAttribute('data-po-search')){var needle=target.value.toLowerCase(),visible=0;target.parentElement.querySelectorAll('[data-po-pick]').forEach(function(button){button.hidden=(button.dataset.poSearchText||button.textContent.toLowerCase()).indexOf(needle)<0;if(!button.hidden)visible++;});target.parentElement.querySelectorAll('.po-item-group').forEach(function(group){group.hidden=!group.querySelector('[data-po-pick]:not([hidden])');});var empty=target.parentElement.querySelector('[data-po-picker-empty]');if(empty&&target.parentElement.querySelector('[data-po-pick]')){empty.hidden=visible>0;empty.textContent='No matching items.';}return;}
-      if(target.hasAttribute('data-po-modification-type')){model.modificationClassification=target.value;return;}
       var fieldName=target.dataset.poField;if(!fieldName)return;
       var line=model.lines.find(function(row){return row.key===target.dataset.key;});
       if(!line){if(target.dataset.key)return;model[fieldName]=target.value;patchTotal();return;}
@@ -330,7 +333,7 @@
         progress=false;return get(run.snapshot.id);
       }
       var own=generation,read=++balanceGeneration;
-      Object.assign(model,{canEditDraft:false,canEditInFlight:false,reallocation:null},run.snapshot);model.loadId=run.snapshot.id;model.reservedLines=run.snapshot.commitmentState==='Reserved'?run.snapshot.lines.map(function(l){return Object.assign({},l);}):[];progress=false;model.previewKey='';model.balanceState='loading';model.loadState=run.reviewBalances?'loaded':'loading';
+      Object.assign(model,{canEditDraft:false,canSubmitSavedDraft:false,canEditInFlight:false,reallocation:null},run.snapshot);model.loadId=run.snapshot.id;model.reservedLines=run.snapshot.commitmentState==='Reserved'?run.snapshot.lines.map(function(l){return Object.assign({},l);}):[];progress=false;model.previewKey='';model.balanceState='loading';model.loadState=run.reviewBalances?'loaded':'loading';
       function reveal(result){if(!current()||own!==generation||read!==balanceGeneration)return;useBalances(result);model.loadState='loaded';render();}
       if(run.reviewBalances)reveal(run.reviewBalances);else{render();(run.reviewBalancesPromise||readBalances()).then(reveal);}
     }
@@ -367,14 +370,14 @@
         },wait);
       }
     }
-    async function save(action){if(progress||visualBusy||!current()||readOnly())return;try{
+    async function save(action){var submitSaved=action==='Submit'&&readOnly()&&canSubmitSavedDraft();if(progress||visualBusy||!current()||readOnly()&&!submitSaved)return;try{
       if(model.operationPending)throw new Error('A previous PO operation needs review. Check Status before saving.');
       if(!model.department)throw new Error('Choose a PO type.');
       var allowedItems=itemRows(true);if(model.lines.some(function(line){return line.budgetItemId&&!allowedItems.some(function(item){return item.id===line.budgetItemId;});}))throw new Error('Every item must be eligible for the selected PO type.');
       var preserving=canAmend();if(preserving&&action!=='Save')throw new Error('Save changes keeps the current approval chain.');
       if(!dateValid(model.requestDate)||!dateValid(model.dateNeeded))throw new Error('Both dates must be valid YYYY-MM-DD dates.');
       model.amount=root.LMPO.currency(totals());
-      var payload={action:action,id:model.id||'',expectedRevision:model.revision||'',budgetId:model.budgetId,vendorId:model.vendorId,department:model.department,budgetModificationId:model.budgetModificationId||null,amount:model.amount,description:model.description||'',requestDate:model.requestDate,dateNeeded:model.dateNeeded,lines:model.lines.map(function(line){var copy=Object.assign({},line,{costCode:lineCode(line)});if(model.originalPoId)delete copy.ID;return copy;}),automaticModifications:true,preserveReservation:model.status==='Submitted'&&model.approvalState==='Rejected',token:uid(),userAccessId:options.userAccessId()};if(preserving){payload.preserveApproval=true;payload.retainedApprovalIds=model.approvalBundle.rows.map(function(row){return row.id;});}root.LMPO.validate(payload,action==='Submit'||payload.preserveReservation||preserving);
+      var payload={action:action,id:model.id||'',expectedRevision:model.revision||'',budgetId:model.budgetId,vendorId:model.vendorId,department:model.department,budgetModificationId:model.budgetModificationId||null,amount:model.amount,description:model.description||'',requestDate:model.requestDate,dateNeeded:model.dateNeeded,lines:model.lines.map(function(line){var copy=Object.assign({},line,{costCode:lineCode(line)});if(model.originalPoId)delete copy.ID;return copy;}),automaticModifications:true,preserveReservation:model.status==='Submitted'&&model.approvalState==='Rejected',token:uid(),userAccessId:options.userAccessId()};if(submitSaved)payload.submitSavedDraft=true;if(preserving){payload.preserveApproval=true;payload.retainedApprovalIds=model.approvalBundle.rows.map(function(row){return row.id;});}root.LMPO.validate(payload,action==='Submit'||payload.preserveReservation||preserving);
       if(model.originalPoId){root.LMPO.supplementContext(model.supplement,model.budgetId,model.originalPoId);payload.originalPoId=model.originalPoId;payload.supplementBaselineKey=model.supplementBaselineKey;}
       if(!model.vendors.some(function(v){return v.ID===model.vendorId;}))throw new Error('Select a verified Vendor.');
       if(action==='Submit'||preserving){if(model.balanceState!=='loaded')throw new Error('Refresh and verify budget availability before submitting.');var v=root.LMPO.validate(payload,true);for(var key of Object.keys(v.grouped)){var b=model.balances.find(function(row){return row.budgetItemId===key;});if(!b)throw new Error('A selected item has no verified balance.');}}
@@ -394,7 +397,7 @@
     function loadVendors(){var own=generation;return Promise.resolve().then(function(){return options.vendors();}).then(function(vendors){if(!current()||own!==generation)return;var seen=new Set();vendors.forEach(function(row){if(typeof row.ID!=='string'||!/^\d+$/.test(row.ID)||seen.has(row.ID))throw new Error('Vendor identity is unavailable.');seen.add(row.ID);});model.vendors=vendors;});}
     async function get(id,vendorsReady){
       var own=generation,load=++loadGeneration;
-      model.loadState='loading';if(model.id!==id)model.modificationClassification='';model.loadId=id;model.error='';model.canEditDraft=false;model.canEditInFlight=false;model.approvalBundle=null;model.reallocation=null;model.reallocationPlan=null;model.approvalNote='';model.balanceState='loading';balanceGeneration++;render();
+      model.loadState='loading';if(model.id!==id)model.modificationClassification='';model.loadId=id;model.error='';model.canEditDraft=false;model.canSubmitSavedDraft=false;model.canEditInFlight=false;model.approvalBundle=null;model.reallocation=null;model.reallocationPlan=null;model.approvalNote='';model.balanceState='loading';balanceGeneration++;render();
       try{
         var responses=await Promise.all([call({action:'Get',id:id}),vendorsReady||Promise.resolve(),readBalances()]),resp=responses[0];
         if(!current()||own!==generation||load!==loadGeneration)return;
@@ -423,11 +426,12 @@
       if(target.hasAttribute('data-po-reload')){get(model.loadId,loadVendors());return;}
       if(target.dataset.poDecision){decide(target.dataset.poDecision).catch(function(e){error(e.message);});return;}
       if(target.hasAttribute('data-po-saved')){savedList();return;}if(target.dataset.poOpen){get(target.dataset.poOpen);return;}if(target.hasAttribute('data-po-back')){render();return;}if(target.hasAttribute('data-po-refresh')){refresh();return;}
+      if(target.dataset.poSave){save(target.dataset.poSave);return;}
       if(readOnly())return;
       if(target.dataset.poDate){event.stopPropagation();openDate(target);return;}
       if(model.originalPoId&&(['vendorId','department'].includes(target.dataset.poPicker)||['vendorId','department'].includes(target.dataset.poPick)||target.hasAttribute('data-po-new-vendor')))return;
       if(target.dataset.poPicker){if(target.dataset.poPicker==='vendorId'&&model.vendorRefresh){refreshVendors().then(function(ready){if(ready&&target.isConnected&&!progress)openPopover(target);}).catch(function(e){if(current())error(e.message);});return;}openPopover(target);return;}
-      if(target.dataset.poSave){save(target.dataset.poSave);return;}if(target.hasAttribute('data-po-add')){var count=Math.min(Number(target.dataset.poAdd)||1,250-model.lines.length),last=model.lines[model.lines.length-1];for(var add=0;add<count;add++){var next=lineNew();if(last){next.budgetItemId=last.budgetItemId;next.uom=last.uom;}model.lines.push(next);}render();return;}
+      if(target.hasAttribute('data-po-add')){var count=Math.min(Number(target.dataset.poAdd)||1,250-model.lines.length),last=model.lines[model.lines.length-1];for(var add=0;add<count;add++){var next=lineNew();if(last){next.budgetItemId=last.budgetItemId;next.uom=last.uom;}model.lines.push(next);}render();return;}
       if(target.dataset.poDuplicate){if(model.lines.length>=250){error('A PO can have at most 250 lines.');return;}var index=model.lines.findIndex(function(line){return line.key===target.dataset.poDuplicate;});if(index<0)return;var copy=root.LMPO.duplicate(model.lines[index],uid());model.lines.splice(index+1,0,copy);render();var input=card.querySelector('[data-line="'+copy.key+'"] [data-po-field=description]');input.focus();input.select();return;}
       if(target.dataset.poRemove){model.lines=model.lines.filter(function(line){return line.key!==target.dataset.poRemove;});render();return;}
       if(target.dataset.poCalculated){var at=model.lines.findIndex(function(l){return l.key===target.dataset.poCalculated;});model.lines[at]=root.LMPO.calculated(model.lines[at]);render();return;}
