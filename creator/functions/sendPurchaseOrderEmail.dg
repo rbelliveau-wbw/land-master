@@ -59,20 +59,8 @@ string sendPurchaseOrderEmail(string purchaseOrderId)
 		vendor = ifnull(po.Vendor.Vendor_Name,"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
 		budgetLabel = ifnull(po.Budget.Budget_Name,"").replaceAll(" +-[ ]+[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}$","");
 		phase = budgetLabel.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
-		priorApprovers = "";
 		priorRows = ifnull(bundle.get("rows"),List());
-		for each prior in priorRows
-		{
-			if(prior.get("status") == "Approved" && prior.get("order") < active.get("order"))
-			{
-				priorName = ifnull(prior.get("name"),"").trim();
-				if(priorName == "") { priorName = ifnull(prior.get("email"),""); }
-				priorName = priorName.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
-				priorRole = ifnull(prior.get("role"),"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
-				priorApprovers = priorApprovers + "<li><strong>" + priorName + "</strong> · " + priorRole + "</li>";
-			}
-		}
-		if(priorApprovers != "") { priorApprovers = "<h3 style='font-size:16px;margin:0 0 6px'>Previous Approvers</h3><ul style='margin:0 0 16px;padding-left:20px'>" + priorApprovers + "</ul>"; }
+		priorApprovers = thisapp.approvalEmailMatrix(priorRows);
 		requestDate = "—";
 		neededDate = "—";
 		if(po.Request_Date != null)

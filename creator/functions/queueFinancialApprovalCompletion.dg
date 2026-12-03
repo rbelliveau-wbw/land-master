@@ -1,0 +1,18 @@
+string queueFinancialApprovalCompletion(string kind, string recordId)
+{
+	try
+	{
+		facts = thisapp.financialApprovalCompletionFacts(kind,recordId);
+		if(facts.get("success") != true) { return "Completion email data is unavailable."; }
+		operationId = "financial-completion|" + kind + "|" + recordId + "|" + facts.get("signature");
+		snapshot = {"signature":facts.get("signature"),"label":facts.get("label"),"amount":facts.get("amount")};
+		event = {"operationId":operationId,"recipientKey":"plan","objectType":kind,"objectId":recordId,"contextType":"Budget","contextId":facts.get("budgetId"),
+			"process":"Financial Approval","event":"Completion Email Plan","subject":kind + " Fully Approved",
+			"snapshot":snapshot,"actorId":""};
+		claim = thisapp.activityEmailClaim(event,1);
+		if(claim.get("claimed") == true) { return "Completion email queued."; }
+		return "Review the completion email activity.";
+	}
+	catch(queueError) { return "The completion email could not be queued."; }
+	return "The completion email could not be queued.";
+}

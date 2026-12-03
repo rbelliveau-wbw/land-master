@@ -13,6 +13,7 @@ function runtime(rows, status = 'Pending Approval', failMail = false, { owners =
     function ifnull(v,f){return v==null?f:v;}
     function List(){return [];}
     function Map(){return {put(k,v){this[k]=v;},get(k){return this[k]??null;}};}
+    function recordValues(...pairs){const data=Map();for(let i=0;i<pairs.length;i+=2)data.put(pairs[i],pairs[i+1]);return data;}
     Array.prototype.add=function(v){this.push(v);};
     Array.prototype.size=Array.prototype.count=function(){return this.length;};
     Array.prototype.contains=function(v){return this.includes(v);};
@@ -38,13 +39,14 @@ function runtime(rows, status = 'Pending Approval', failMail = false, { owners =
     thisapp.PF_Build_Proforma_Approval_PDF=()=>{let m=Map();m.put('success',true);m.put('pdfText','PDF');return m;};
     function sendMail(to,subject,message,attachment){if(failMail)throw Error('Mail unavailable');mails.push({to,subject,message,attachment});}
   `, context);
-  for (const name of ['Send_Proforma_Approval_Email_With_Context', 'Handle_Proforma_Approval_Action']) {
+  for (const name of ['approvalEmailMatrix', 'Send_Proforma_Approval_Email_With_Context', 'Handle_Proforma_Approval_Action']) {
     let source = fs.readFileSync(`creator/functions/${name}.dg`, 'utf8');
     source = source.replace(/sendmail\s*\[([\s\S]*?)\]/g, (_, body) => {
       const field = key => body.match(new RegExp(`(?:^|\\n)\\s*${key}\\s*:(.*)`))[1].trim();
       const attachment = body.match(/Attachments\s*:file:(.*)/)?.[1].trim() ?? 'null';
       return `sendMail(${field('to')},${field('subject')},${field('message')},${attachment});`;
     });
+    source=source.replace(/\{([^{}]*)\}/g,(whole,body)=>/^\s*"(?:\\.|[^"\\])*"\s*:/.test(body)?`recordValues(${body.replace(/(^|,)\s*("(?:\\.|[^"\\])*")\s*:/g,'$1$2,')})`:whole);
     const compiled = translate(source);
     vm.runInContext(compiled.js + `;thisapp.${name}=${name};`, context);
   }
@@ -81,7 +83,7 @@ assert.equal(rt.context.parent.Status, 'Pending Approval');
 assert.equal(rt.context.mails.length, 1);
 assert.equal(rt.context.mails[0].to, 'person4@example.com');
 assert.match(rt.context.mails[0].message, /action1=Approve/);
-assert.match(rt.context.mails[0].message, /Previous Approvers[^]*person1@example.com[^]*Role &lt;1&gt;[^]*person3@example.com[^]*Role &lt;3&gt;/);
+assert.match(rt.context.mails[0].message, />Approvers<[^]*Role &lt;1&gt;[^]*person1@example.com[^]*Role &lt;3&gt;[^]*person3@example.com/);
 assert.doesNotMatch(rt.context.mails[0].subject, /fully approved/);
 assert.doesNotMatch(rt.context.mails[0].message, /Pro Forma Owners/);
 

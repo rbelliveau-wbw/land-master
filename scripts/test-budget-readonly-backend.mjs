@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import {translate} from './lib/deluge-pdf-test-runtime.mjs';
 
-const names=['createBudgetModification','submitBudgetModification','setProjectProforma','deleteBudgetAttachment','modificationAdmin','sendModificationEmail'];
+const names=['approvalEmailMatrix','createBudgetModification','submitBudgetModification','setProjectProforma','deleteBudgetAttachment','modificationAdmin','sendModificationEmail'];
 const program=names.map(name=>{
   let source=fs.readFileSync(`creator/functions/${name}.dg`,'utf8');
   source=source.replace(/\{((?:"(?:\\.|[^"\\])*"\s*:[^{}\n]+))\}/g,(_,body)=>'delugeMap('+body.replace(/("(?:\\.|[^"\\])*")\s*:/g,'$1,')+')');
@@ -50,6 +50,7 @@ function runtime({grant={},login='demo',owners=[id.actor],duplicate=false,modSta
     thisapp.applySharedApprovalPolicy=function(context){policyCalls.push('apply');return delugeMap('success',false,'error','Fixture route unavailable');};
     thisapp.sendModificationEmail=function(){emails.push('unexpected');throw Error('No email in preflight fixture');};
     thisapp.recalcItemRevisedFinal=thisapp.recalcBudgetModifiedTotals=function(){policyCalls.push('recalc');return 'OK';};
+    thisapp.queueFinancialApprovalCompletion=function(){return 'Completion email queued.';};
     function captureMail(){emails.push('captured native mail');}
   `+program,c);
   const call=(name,args)=>vm.runInContext(`thisapp.${name}(${args.map(value=>JSON.stringify(value)).join(',')})`,c);

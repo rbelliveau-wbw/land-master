@@ -76,7 +76,7 @@ string sendApprovalEmail(int budgetId, int approvalId)
 	previousSortOrder = -1;
 	nextSortOrder = 999999;
 	trackApprovalRows = Budget_Approvals[Budget == vBudgetId && Type1 == approvalType] sort by Sort_Order;
-	priorApprovers = "";
+	roster = List();
 	for each  trackRow in trackApprovalRows
 	{
 		trackSortOrder = ifnull(trackRow.Sort_Order,0).toLong();
@@ -85,12 +85,14 @@ string sendApprovalEmail(int budgetId, int approvalId)
 			previousApprovalRec = trackRow;
 			previousSortOrder = trackSortOrder;
 		}
-		if(trackSortOrder < approvalSortOrder && trackRow.Status == "Approved")
+		trackAddress = ifnull(trackRow.Approver,"").trim();
+		trackName = trackAddress;
+		if(trackAddress != "")
 		{
-			priorName = ifnull(trackRow.Approver,"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
-			priorRole = ifnull(trackRow.Title,"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
-			priorApprovers = priorApprovers + "<li><strong>" + priorName + "</strong> · " + priorRole + "</li>";
+			trackAccess = User_Access[Approver_Email == trackAddress || User == trackAddress];
+			if(trackAccess.count() == 1 && ifnull(trackAccess.Full_Name,"").trim() != "") { trackName = trackAccess.Full_Name; }
 		}
+		roster.add({"role":ifnull(trackRow.Title,"Approver"),"name":trackName,"status":ifnull(trackRow.Status,"Pending")});
 		if(trackSortOrder > approvalSortOrder && trackSortOrder < nextSortOrder)
 		{
 			nextApprovalRec = trackRow;
@@ -202,7 +204,7 @@ string sendApprovalEmail(int budgetId, int approvalId)
 	emailBody = emailBody + "<div style='font-family:Arial,sans-serif;color:#0f172a;line-height:1.5;'>";
 	emailBody = emailBody + "<h2 style='margin:0 0 8px 0;color:#0f2744;'>Budget Approval Needed</h2>";
 	emailBody = emailBody + "<p style='margin:0 0 16px 0;'>A <b>" + approvalType + "</b> budget approval is ready for your review as <b>" + approvalRole + "</b>.</p>";
-	if(priorApprovers != "") { emailBody = emailBody + "<h3 style='font-size:16px;margin:0 0 6px'>Previous Approvers</h3><ul style='margin:0 0 16px;padding-left:20px'>" + priorApprovers + "</ul>"; }
+	emailBody = emailBody + thisapp.approvalEmailMatrix(roster);
 	if(approvalType == "Construction" || approvalType == "Development")
 	{
 		emailBody = emailBody + "<p style='margin:0 0 16px'><a href='" + approvalUrl + "' style='display:inline-block;background:#1e40af;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:10px 16px;border-radius:8px;'>Open Approval Page</a></p>";
@@ -234,6 +236,7 @@ string sendApprovalEmail(int budgetId, int approvalId)
 	emailSections = emailSections + "<div style='font-size:12px;color:#8a6d22;margin-bottom:8px;'>" + notesContextSafe + "</div>";
 	emailSections = emailSections + "<div style='font-size:14px;color:#334155;white-space:normal;'>" + approvalNotesSafe + "</div>";
 	emailSections = emailSections + "</div>";
+	workbookRows = List();
 	if(approvalType == "Construction" || approvalType == "Development")
 	{
 		// Email-specific layout; keep the shared download/attachment HTML unchanged.
@@ -330,6 +333,16 @@ string sendApprovalEmail(int budgetId, int approvalId)
 						}
 					}
 					if(parentNonzero || elementBody != "") { detailBody = detailBody + parentHtml + elementBody; }
+					if(parentNonzero || elementBody != "")
+					{
+						itemCells = List();
+						itemCells.add({"text":ifnull(constructionItem.Cost_Code,"")});
+						itemCells.add({"text":ifnull(constructionItem.Item_Name,"Budget Item")});
+						itemCells.add({"number":constructionItem.Prelim_Budget_Ttl});
+						itemCells.add({"number":constructionItem.Unapproved_Final_Budget_Ttl});
+						itemCells.add({"number":constructionItem.Budget_Ttl});
+						workbookRows.add(itemCells);
+					}
 				}
 				categoryNonzero = categoryTotalKnown && categoryTotal != 0;
 				for each elementCode in summaryColumns
@@ -388,12 +401,41 @@ string sendApprovalEmail(int budgetId, int approvalId)
 	emailBody = emailBody + "<p style='margin:18px 0 0 0;font-size:12px;color:#64748b;'>If the button does not work, copy and paste this link into your browser:<br>";
 	emailBody = emailBody + "<span style='word-break:break-all;color:#1e40af;'>" + approvalUrl + "</span></p>";
 	emailBody = emailBody + "</div>";
+	approvalRows = List();
+	for each approver in roster
+	{
+		approvalCells = List();
+		approvalCells.add({"text":approver.get("role")});
+		approvalCells.add({"text":approver.get("name")});
+		approvalCells.add({"text":approver.get("status")});
+		approvalRows.add(approvalCells);
+	}
+	metadataRows = List();
+	budgetCells = List();
+	budgetCells.add({"text":"Budget"});
+	budgetCells.add({"text":budgetLabel});
+	metadataRows.add(budgetCells);
+	trackCells = List();
+	trackCells.add({"text":"Budget Track"});
+	trackCells.add({"text":approvalType});
+	metadataRows.add(trackCells);
+	fieldHeader = {"Field","Value"};
+	itemHeader = {"Cost Code","Budget Item","Preliminary","Unapproved","Final"};
+	approverHeader = {"Role","Approver","Status"};
+	sheets = List();
+	sheets.add({"name":"Budget Approval","header":fieldHeader,"rows":metadataRows});
+	sheets.add({"name":"Budget Items","header":itemHeader,"rows":workbookRows});
+	sheets.add({"name":"Approvers","header":approverHeader,"rows":approvalRows});
+	attachment = thisapp.approvalEmailWorkbook("Budget-Approval-Review.xlsx",sheets);
+	if(attachment.get("success") != true) { return "ERROR: Budget approval workbook could not be generated."; }
+	budgetFile = attachment.get("file");
 	sendmail
 	[
 		from :fromAddress
 		to :approverEmail
 		subject :emailSubject
 		message :emailBody
+		Attachments :file:budgetFile
 	]
 	// Mark sent date after successful send.
 	approvalRec.Sent_Date=zoho.currentdate;

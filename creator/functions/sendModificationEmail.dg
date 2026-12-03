@@ -126,6 +126,7 @@ string sendModificationEmail(int modificationId, string action)
 	nextSortOrder = 999999;
 	approvedRoles = "";
 	chainRows = Budget_Approvals[Budget_Modification == vModId && Type1 == "Modification"];
+	roster = List();
 	for each  chainRow in chainRows
 	{
 		rowStatus = ifnull(chainRow.Status,"").trim();
@@ -145,6 +146,20 @@ string sendModificationEmail(int modificationId, string action)
 			approvedRoles = approvedRoles + ifnull(chainRow.Title,"");
 		}
 	}
+	for each matrixRow in Budget_Approvals[Budget_Modification == vModId && Type1 == "Modification"] sort by Sort_Order
+	{
+		matrixAddress = ifnull(matrixRow.Approver,"").trim();
+		matrixName = matrixAddress;
+		if(matrixAddress != "")
+		{
+			matrixAccess = User_Access[Approver_Email == matrixAddress || User == matrixAddress];
+			if(matrixAccess.count() == 1 && ifnull(matrixAccess.Full_Name,"").trim() != "") { matrixName = matrixAccess.Full_Name; }
+		}
+		matrixStatus = ifnull(matrixRow.Status,"Not Sent");
+		if((vAction == "created" || vAction == "approved") && nextApprovalRec != null && matrixRow.ID == nextApprovalRec.ID) { matrixStatus = "Pending"; }
+		roster.add({"role":ifnull(matrixRow.Title,"Approver"),"name":matrixName,"status":matrixStatus});
+	}
+	matrix = thisapp.approvalEmailMatrix(roster);
 	// Internal app URL for the Budget Management page hosting the widget.
 	widgetPageUrl = "https://creatorapp.zoho.com/wbdevelopment/land-master/#Page:Budget_Management1";
 	approvalUrl = widgetPageUrl + "?budgetId=" + vBudgetId + "&modificationId=" + vModId;
@@ -265,22 +280,7 @@ string sendModificationEmail(int modificationId, string action)
 			emailBody = "<div style='font-family:Arial,sans-serif;color:#0f172a;line-height:1.5;'>";
 			emailBody = emailBody + "<h2 style='margin:0 0 8px 0;color:#0f2744;'>Budget Modification Approval Needed</h2>";
 			emailBody = emailBody + "<p style='margin:0 0 16px 0;'>An after-finalization <b>budget modification</b> is ready for your review as <b>" + approverRole + "</b>.</p>";
-			previousApprovers = "";
-			for each prior in Budget_Approvals[Budget_Modification == vModId && Type1 == "Modification" && Status == "Approved" && Sort_Order < nextSortOrder] sort by Sort_Order
-			{
-				priorAddress = ifnull(prior.Approver,"").trim();
-				priorName = priorAddress;
-				if(priorAddress != "")
-				{
-					priorAccess = User_Access[Approver_Email == priorAddress || User == priorAddress];
-					if(priorAccess.count() == 1) { priorName = ifnull(priorAccess.Full_Name,priorAddress); }
-				}
-				priorName = priorName.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
-				priorRole = ifnull(prior.Title,"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
-				previousApprovers = previousApprovers + "<li><strong>" + priorName + "</strong> · " + priorRole + "</li>";
-			}
-			if(previousApprovers != "") { emailBody = emailBody + "<h3 style='font-size:16px;margin:0 0 6px'>Previous Approvers</h3><ul style='margin:0 0 16px;padding-left:20px'>" + previousApprovers + "</ul>"; }
-			emailBody = emailBody + detailCard + linkBlock + "</div>";
+			emailBody = emailBody + matrix + detailCard + linkBlock + "</div>";
 			sendmail
 			[
 				from :fromAddress
@@ -309,7 +309,8 @@ string sendModificationEmail(int modificationId, string action)
 			{
 				rollupMsg = thisapp.recalcBudgetModifiedTotals(vBudgetId);
 			}
-			return "Modification fully approved (" + approvedRoles + ").";
+			queueStatus = thisapp.queueFinancialApprovalCompletion("Budget Modification",vModId.toString());
+			return "Modification fully approved (" + approvedRoles + "). " + queueStatus;
 		}
 		return "No approver rows found for this modification.";
 	}
@@ -338,7 +339,7 @@ string sendModificationEmail(int modificationId, string action)
 				emailBody2 = "<div style='font-family:Arial,sans-serif;color:#0f172a;line-height:1.5;'>";
 				emailBody2 = emailBody2 + "<h2 style='margin:0 0 8px 0;color:#8f221c;'>Budget Modification Rejected</h2>";
 				emailBody2 = emailBody2 + "<p style='margin:0 0 16px 0;'>A budget modification you had approved was <b>rejected</b> later in the chain.</p>";
-				emailBody2 = emailBody2 + detailCard + linkBlock + "</div>";
+				emailBody2 = emailBody2 + matrix + detailCard + linkBlock + "</div>";
 				sendmail
 				[
 					from :fromAddress

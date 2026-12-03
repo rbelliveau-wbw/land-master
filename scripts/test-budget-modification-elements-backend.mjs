@@ -7,7 +7,7 @@ import {translate} from './lib/deluge-pdf-test-runtime.mjs';
 import {approvalXlsxFixture,approvalSheetRows,readApprovalXlsx} from './lib/approval-xlsx-fixture.mjs';
 
 const fields = ['Labor_Budget', 'Materials_Budget', 'Equipment_Budget', 'Subcontractor_Budget', 'Other_Budget'];
-const names = ['createBudgetModification', 'modificationAdmin', 'submitBudgetModification', 'sendModificationEmail'];
+const names = ['approvalEmailMatrix', 'createBudgetModification', 'modificationAdmin', 'submitBudgetModification', 'sendModificationEmail'];
 const program = names.map(name => {
   let source = fs.readFileSync(`creator/functions/${name}.dg`, 'utf8');
   source = source.replace(/\{((?:"(?:\\.|[^"\\])*"\s*:[^{}\n]+))\}/g, (_, body) => 'delugeMap(' + body.replace(/("(?:\\.|[^"\\])*")\s*:/g, '$1,') + ')');

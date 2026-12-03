@@ -1,0 +1,39 @@
+map approvalEmailWorkbook(string filename, list sheets)
+{
+	try
+	{
+		xml = "<?xml version='1.0'?><Workbook xmlns='urn:schemas-microsoft-com:office:spreadsheet' xmlns:ss='urn:schemas-microsoft-com:office:spreadsheet'><Styles><Style ss:ID='Header'><Font ss:Bold='1'/><Interior ss:Color='#EAF1FB' ss:Pattern='Solid'/></Style><Style ss:ID='Money'><NumberFormat ss:Format='$#,##0.00####'/></Style></Styles>";
+		for each sheet in sheets
+		{
+			label = sheet.get("name");
+			xml = xml + "<Worksheet ss:Name='" + label + "'><Table><Row ss:StyleID='Header'>";
+			for each column in sheet.get("header")
+			{
+				xml = xml + "<Cell><Data ss:Type='String'>" + column + "</Data></Cell>";
+			}
+			xml = xml + "</Row>";
+			for each row in sheet.get("rows")
+			{
+				xml = xml + "<Row>";
+				for each value in row
+				{
+					if(value.get("number") != null)
+					{
+						number = value.get("number").toDecimal();
+						xml = xml + "<Cell ss:StyleID='Money'><Data ss:Type='Number'>" + number + "</Data></Cell>";
+					}
+					else
+					{
+						display = ifnull(value.get("text"),"").toString().replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+						xml = xml + "<Cell><Data ss:Type='String'>" + display + "</Data></Cell>";
+					}
+				}
+				xml = xml + "</Row>";
+			}
+			xml = xml + "</Table></Worksheet>";
+		}
+		return thisapp.approvalWorkbookXlsxFile(xml + "</Workbook>",filename);
+	}
+	catch(workbookError) { return {"success":false}; }
+	return {"success":false};
+}

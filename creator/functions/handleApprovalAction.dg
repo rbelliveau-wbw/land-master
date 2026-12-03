@@ -719,7 +719,9 @@ string handleApprovalAction(string budgetId, string approvalId, string approvalA
 			// An inline Deluge PDF export can exhaust the request's execution limit
 			// and roll back the decision. Acknowledge the finalization on its own.
 			approvedPdfRequested = hasDevelopmentTrack && hasConstructionTrack && allDevelopmentApproved && allConstructionApproved;
-			result = {"ok":true,"contract":"budget-final-approval-v1","budgetId":vBudgetId,"approvalId":vApprovalId,"approvedPdfRequested":approvedPdfRequested,"message":vApprovalType + " approval chain fully approved. " + finalizeResp + " " + syncResp};
+			queueStatus = "";
+			if(approvedPdfRequested) { queueStatus = thisapp.queueFinancialApprovalCompletion("Budget",vBudgetId.toString()); }
+			result = {"ok":true,"contract":"budget-final-approval-v1","budgetId":vBudgetId,"approvalId":vApprovalId,"approvedPdfRequested":approvedPdfRequested,"message":vApprovalType + " approval chain fully approved. " + finalizeResp + " " + syncResp + " " + queueStatus};
 			return result.toString();
 		}
 	}

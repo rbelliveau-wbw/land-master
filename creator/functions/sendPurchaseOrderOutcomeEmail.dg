@@ -74,6 +74,53 @@ map sendPurchaseOrderOutcomeEmail(string purchaseOrderId, string activityId, str
 		if(ready.get("success") != true) { preparationError = ifnull(ready.get("error"),"The saved PO could not be checked for notification."); }
 		rendered = thisapp.renderPurchaseOrderOutcomeEmail(captured);
 		if(rendered.get("success") != true) { preparationError = ifnull(rendered.get("error"),"The captured outcome email could not be rendered."); }
+		attachmentFile = null;
+		if(preparationError == "")
+		{
+			fileRows = List();
+			for each rawCost in captured.get("costCodes")
+			{
+				cost = rawCost.toString().toMap();
+				costCells = List();
+				costCells.add({"text":cost.get("code")});
+				costCells.add({"number":cost.get("cents").toDecimal() / 100});
+				fileRows.add(costCells);
+			}
+			totalCells = List();
+			totalCells.add({"text":"Total"});
+			totalCells.add({"number":captured.get("amount")});
+			fileRows.add(totalCells);
+			outcomeFields = {"Purchase Order":ifnull(captured.get("reference"),purchaseOrderId),"Budget":captured.get("phaseName"),
+				"Vendor":captured.get("vendorName"),"Status":captured.get("outcome")};
+			outcomeRows = List();
+			for each field in {"Purchase Order","Budget","Vendor","Status"}
+			{
+				fieldCells = List();
+				fieldCells.add({"text":field});
+				fieldCells.add({"text":outcomeFields.get(field)});
+				outcomeRows.add(fieldCells);
+			}
+			if(captured.get("supplemental") == true)
+			{
+				previousCells = List();
+				previousCells.add({"text":"Previously Approved"});
+				previousCells.add({"number":captured.get("previousAmount")});
+				outcomeRows.add(previousCells);
+				familyCells = List();
+				familyCells.add({"text":"PO Family Total"});
+				familyCells.add({"number":captured.get("combinedAmount")});
+				outcomeRows.add(familyCells);
+			}
+			fieldHeader = {"Field","Value"};
+			costHeader = {"Cost Code","Amount"};
+			sheets = List();
+			sheets.add({"name":"PO Outcome","header":fieldHeader,"rows":outcomeRows});
+			sheets.add({"name":"Cost Code Summary","header":costHeader,"rows":fileRows});
+			attachment = thisapp.approvalEmailWorkbook("Purchase-Order-" + captured.get("outcome") + ".xlsx",sheets);
+			if(attachment.get("success") == true) { attachmentFile = attachment.get("file"); }
+			else { preparationError = "The Purchase Order outcome workbook could not be generated."; }
+		}
+		savedApprovers = ifnull(captured.get("approvers"),List());
 		for each rawRecipient in captured.get("recipients")
 		{
 			recipient = rawRecipient.toString().toMap(); key = recipient.get("recipientKey");
@@ -110,6 +157,34 @@ map sendPurchaseOrderOutcomeEmail(string purchaseOrderId, string activityId, str
 					deliveryKey = "delivery|" + zoho.encryption.sha256(operation + "|" + address);
 					proof = {"revision":po.PO_Revision,"recipientKey":key,"source":recipient.get("source"),"userAccessId":personId,"outcome":po.PO_Approval_State,"planId":plan.ID.toString(),"territory":ifnull(recipient.get("territory"),""),"deliveryClaimKey":deliveryKey};
 					validAddress = address.matches("^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+([.][A-Za-z0-9-]+)+$");
+					nameAccess = false;
+					if(personId.matches("^[1-9][0-9]*$"))
+					{
+						recipientAccount = User_Access[ID == personId.toLong()];
+						if(recipientAccount.count() == 1 && ifnull(recipientAccount.User,"").toString().trim() != "" &&
+							ifnull(recipientAccount.Approver_Email,"").trim().toLowerCase() == address)
+						{
+							nameAccess = recipientAccount.User == zoho.adminuser || recipientAccount.Edit_All_Budgets == true ||
+								personId == captured.get("submitterId");
+							for each rawApproval in savedApprovers
+							{
+								savedApproval = rawApproval.toString().toMap();
+								if(savedApproval.get("personId") == personId) { nameAccess = true; }
+							}
+						}
+					}
+					outcomeApprovers = List();
+					for each rawApproval in savedApprovers
+					{
+						savedApproval = rawApproval.toString().toMap();
+						outcomeApprovers.add({"role":savedApproval.get("role"),"status":savedApproval.get("status"),"name":if(nameAccess,savedApproval.get("name"),"—")});
+					}
+					matrix = thisapp.approvalEmailMatrix(outcomeApprovers);
+					body = rendered.get("body");
+					if(body != null && matrix != "")
+					{
+						body = body.replaceAll("<td style='padding:28px'>","<td style='padding:28px'>" + matrix,true);
+					}
 					event = {"operationId":operation,"recipientKey":key,"objectType":"Purchase Order","objectId":purchaseOrderId,"contextType":"Budget","contextId":po.Budget.toString(),"process":"PO Approval","event":po.PO_Approval_State + " Email","recipientEmail":if(validAddress,address,null),"recipientName":name,"subject":captured.get("subject"),"snapshot":proof,"actorId":userAccessId};
 					claim = thisapp.activityEmailClaim(event,nextAttempt);
 					if(claim.get("claimed") == true)
@@ -167,7 +242,8 @@ map sendPurchaseOrderOutcomeEmail(string purchaseOrderId, string activityId, str
 											from :"Notifications@wbdevelopment.com"
 											to :address
 											subject :captured.get("subject")
-											message :rendered.get("body")
+											message :body
+											Attachments :file:attachmentFile
 										]
 										delivery.Sent_At=zoho.currenttime; delivery.Status="Sent";
 										attempt.Sent_At=delivery.Sent_At; attempt.Status="Sent";

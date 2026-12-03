@@ -1,0 +1,20 @@
+string approvalEmailMatrix(list approvers)
+{
+	if(approvers == null || approvers.size() == 0) { return ""; }
+	matrix = "<h3 style='font-size:16px;margin:8px 0 8px'>Approvers</h3><table width='100%' cellpadding='0' cellspacing='0' style='margin-bottom:16px;border-collapse:collapse;font-size:14px;color:#17385f'><thead><tr bgcolor='#d9e5f1'><th scope='col' align='left' style='padding:7px'>Role</th><th scope='col' align='left' style='padding:7px'>Approver</th><th scope='col' align='left' style='padding:7px'>Status</th></tr></thead><tbody>";
+	cell = "<td style='padding:7px;border-bottom:1px solid #bdcfe1'>";
+	for each approver in approvers
+	{
+		roleText = ifnull(approver.get("role"),"Approver").toString().replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+		nameText = ifnull(approver.get("name"),"—").toString().replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+		if(nameText.trim() == "") { nameText = "Name Unavailable"; }
+		statusText = ifnull(approver.get("status"),"Waiting").toString();
+		color = "#526b8a";
+		if(statusText == "Approved") { color = "#13694e"; }
+		else if(statusText == "Pending") { color = "#79521b"; }
+		else if(statusText == "Rejected" || statusText == "Returned") { color = "#a32a3b"; }
+		statusText = statusText.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+		matrix = matrix + "<tr>" + cell + roleText + "</td>" + cell + nameText + "</td>" + cell + "<strong style='color:" + color + "'>" + statusText + "</strong></td></tr>";
+	}
+	return matrix + "</tbody></table>";
+}

@@ -23,12 +23,13 @@ function record(form,row){return new Proxy(row,{get(o,k){if(k==='valueOf')return
 function query(form,predicate,sort){var r=(tables[form]||[]).map(row=>record(form,row)).filter(predicate);if(sort)r.sort((a,b)=>a[sort]>b[sort]?1:a[sort]<b[sort]?-1:0);return new Proxy(r,{get(a,k){return k in a||typeof k==='symbol'?a[k]:a[0]?.[k]??null;}});}
 `,runtime);
 function compile(source){
-  source=source.replace(/sendmail\s*\[\s*from\s*:fromAddress\s*to\s*:approverEmail\s*subject\s*:emailSubject\s*message\s*:emailBody\s*\]/g,'mails.add(recordValues("to",approverEmail,"body",emailBody));');
+  source=source.replace(/sendmail\s*\[\s*from\s*:fromAddress\s*to\s*:approverEmail\s*subject\s*:emailSubject\s*message\s*:emailBody\s*Attachments\s*:file:budgetFile\s*\]/g,'mails.add(recordValues("to",approverEmail,"body",emailBody,"attachment",budgetFile));');
   return translate(source.replace(/\{([^{}]*)\}/g,(w,b)=>/^\s*"(?:\\.|[^"\\])*"\s*:/.test(b)?`recordValues(${b.replace(/(^|,)\s*("(?:\\.|[^"\\])*")\s*:/g,'$1$2,')})`:w)).js;
 }
-for(const name of ['budgetElementExportValues','budgetElementExportRows','budgetElementExportHtml','sendApprovalEmail']){
+for(const name of ['approvalEmailMatrix','approvalEmailWorkbook','budgetElementExportValues','budgetElementExportRows','budgetElementExportHtml','sendApprovalEmail']){
   vm.runInContext(compile(fs.readFileSync(`creator/functions/${name}.dg`,'utf8'))+`;thisapp.${name}=${name};`,runtime);
 }
+vm.runInContext('thisapp.approvalWorkbookXlsxFile=(xml,name)=>recordValues("success",true,"file",recordValues("name",name,"xml",xml));',runtime);
 const elements=['Labor','Materials','Equipment','Subcontractor','Other'];
 function item(id,category,code,name,prelim,pending,hcss,gp){
   const r={ID:id,Budget_Category:category,Cost_Code:code,Item_Name:name,Prelim_Budget_Ttl:prelim.reduce((a,b)=>a+b,0),Unapproved_Final_Budget_Ttl:pending.reduce((a,b)=>a+b,0),HCSS_Actuals:hcss.reduce((a,b)=>a+b,0),PROJ_Actual:gp.reduce((a,b)=>a+b,0)};
@@ -61,9 +62,13 @@ assert.match(html,/>Preliminary<.*>Unapproved<.*>Final<.*>HCSS Actuals<.*>GP Act
 assert.match(html,/background:#fff3cd/);
 assert.equal(runtime.tables.Budget_Approvals[0].Sent_Date,'2026-11-12');
 const original=html;
+assert.equal(runtime.mails.at(-1).attachment.name,'Budget-Approval-Review.xlsx');
+assert.match(runtime.mails.at(-1).attachment.xml,/Budget Items[^]*Clearing &amp; &lt;Brush&gt;/);
 for(const recipient of ['doug@example.test','other@example.test']){
   runtime.tables.Budget_Approvals[0].Approver=recipient;
-  assert.equal(render(),original,'same amounts for every recipient');
+  const current=render();
+  assert.ok(current.includes(recipient),'the matrix identifies the current approver');
+  assert.equal(current.split('Unapproved Summary')[1],original.split('Unapproved Summary')[1],'same amounts for every recipient');
 }
 runtime.tables.Budget_Item[0].Prelim_Materials_Budget=null;
 html=render();assert.doesNotMatch(html,/\(2\) Materials<\/th><td/,'null plus zero does not qualify as a nonzero line');
@@ -103,10 +108,12 @@ assert.match(html,/\(5\) Other<\/th>(?:<td[^>]*>[^<]*<\/td>){2}<td[^>]*>\$45<\/t
 assert.doesNotMatch(html,/\(2\) Materials<\/th><td|\$105/,'actuals alone do not qualify an element inside a visible item');
 assert.match(html,/Saved Final Total<\/th>(?:<td[^>]*>[^<]*<\/td>){2}<td[^>]*>\$275<\/td>/,'a saved final item total can qualify without an element allocation');
 runtime.tables.Budget_Item=[zeros,blanks];
-html=render();assert.doesNotMatch(html,/<table|Unapproved Summary|Budget Element Details|Zero Item|Blank Item/);assert.match(html,/Open Approval Page/);
+html=render();assert.doesNotMatch(html,/Unapproved Summary|Budget Element Details|Zero Item|Blank Item/);
+assert.match(html,/>Approvers<[^]*Open Approval Page/);
 runtime.tables.Budget_Approvals[0].Type1='Development';
 runtime.tables.Budget_Item=[item(30,13,'1102','Development Zero',[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0])];
-html=render();assert.doesNotMatch(html,/Development Zero|<table/);
+html=render();assert.doesNotMatch(html,/Development Zero|Unapproved Summary|Budget Element Details/);
+assert.match(html,/>Approvers</);
 runtime.tables.Budget_Item=[item(34,13,'1103','Development Actuals',[0,0,0,0,0],[0,0,0,0,0],[0,0,-0.0001,0,0],[0,0,0,0,0])];
 html=render();assert.match(html,/Development Actuals/);assert.match(html,/\$-0.0001/);
 
