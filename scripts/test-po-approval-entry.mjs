@@ -33,7 +33,7 @@ function fixture(change={}){
     options:{scope:()=> 'Production:assigned-cfo',phaseName:()=> 'Eagle Prairie - Phase 01',canEdit:()=>true,canCreate:()=>true,canEditInFlight:()=>true,canDelete:()=>false,userAccessId:()=> '4410926000003608012'},
     mount(){c.card={querySelector:node,querySelectorAll:()=>[]};c.overlay={querySelector:node};}});
   c.LMPOController={create:()=>({decide:async payload=>{decisions.push(clone(payload));}})};
-  for(const name of ['canAmend','canCompose','readOnly','canDelete','canCreateVendor','recoveryEligible','recoveryReady','picker','numericField','field','dateField','render','get','decide','open'])vm.runInContext(body(name),c);
+  for(const name of ['canAmend','canCompose','canSubmitSavedDraft','readOnly','canDelete','canCreateVendor','recoveryEligible','recoveryReady','picker','numericField','field','dateField','render','get','decide','open'])vm.runInContext(body(name),c);
   return {c,nodes,reads,decisions,open:intent=>c.open({ID:snapshot.budgetId},null,snapshot.id,intent),footer:()=>node('footer').innerHTML};
 }
 
@@ -54,6 +54,14 @@ f=fixture({approvalBundle:{...clone(snapshot.approvalBundle),canApprove:false,ca
 for(const state of ['Approved','Rejected']){f=fixture({approvalState:state});await f.open();assert.doesNotMatch(f.footer(),/data-po-decision/,'Completed decisions do not reappear');}
 f=fixture();await f.open();f.c.model.operationPending=true;f.c.render();assert.doesNotMatch(f.footer(),/data-po-decision/,'Unresolved writes remain quarantined');
 f=fixture();await f.c.open({ID:snapshot.budgetId},null);assert.equal(f.c.model.preview,false);assert.match(f.footer(),/data-po-save="Save"/);assert.match(f.footer(),/data-po-save="Submit"/);assert.equal(f.reads.length,0,'New PO composition remains unchanged');
+
+// Submit-only shows the action on a saved draft while the details remain locked.
+f=fixture({status:'Draft',commitmentState:'None',approvalState:'Not Configured',approvalBundle:null,canEditDraft:false,canEditInFlight:false,canSubmitSavedDraft:true});
+f.c.options.canEdit=()=>false;f.c.options.canCreate=()=>false;
+await f.open('view');
+assert.equal(f.c.readOnly(),true);
+assert.match(f.footer(),/data-po-save="Submit"/);
+assert.doesNotMatch(f.footer(),/data-po-save="Save"|data-po-decision/);
 
 // Execute the actual email deep-link dispatcher, preserving its navigation guard.
 const start=widget.indexOf('function applyDeepLink()');assert.ok(start>=0);

@@ -35,6 +35,7 @@ fs.readFileSync = function(file, ...args) {
 };
 try {
   await import('./test-po-supplemental.mjs');
+  await import('./test-po-create-permission-backend.mjs');
   console.log('PO native formatter: approved choices, saved draft plans and complete deletion/recovery matrix passed after Creator-style parenthesis removal.');
 } finally {
   fs.readFileSync = read;

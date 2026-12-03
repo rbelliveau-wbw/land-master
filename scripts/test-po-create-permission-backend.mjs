@@ -123,5 +123,39 @@ const ownApproval={action:'RetryEmail',budgetId:'61',userAccessId:'19',id:ownSub
 assert.equal(call(r,ownApproval).success,true,'Create-only retains explicit own submission email retry');assert.equal(call(r,{...ownApproval,action:'CheckDecision',decision:'RetryEmail'}).success,true,'Own retry recovery remains available');
 const noApprovalWrites=r.c.writes;assert.equal(call(r,{...ownApproval,action:'Approve'}).success,false);assert.equal(r.c.writes,noApprovalWrites);assert.equal(r.tables().Payment_Request[0].PO_Approval_State,'Pending','Being the submitter and captured approver never auto-grants Const a decision');
 
+// Submit-only is bound to the saved revision and exact business fields, regardless of author.
+for(const foreign of [false,true]){
+  const draft=ownDraft();
+  const submitter={...actor,Create_Purchase_Orders:false,Submit_Saved_Purchase_Orders:true};
+  const data=draft.r.tables();
+  if(foreign)data.PO_Operation[0].Actor=12;
+  data.User_Access[0]=submitter;
+  const runtime=fixture({user:submitter,tables:data});
+  const current=call(runtime,{...read,id:draft.saved.snapshot.id});
+  assert.equal(current.snapshot.canEditDraft,false);
+  assert.equal(current.snapshot.canSubmitSavedDraft,true);
+  const delegated=follow(draft.saved,{action:'Submit',submitSavedDraft:true});
+  for(const patch of [{description:'Modified'},{expectedRevision:'stale'},{action:'Save'},{id:''},
+    {lines:[{...base.lines[0],description:'Modified cost line'}]}]){
+    const rejected=call(runtime,{...delegated,...patch});
+    assert.equal(rejected.success,false,JSON.stringify(rejected));
+  }
+  const submitted=call(runtime,delegated);
+  assert.equal(submitted.success,true,JSON.stringify(submitted));
+  assert.equal(submitted.snapshot.approvalState,'Pending');
+  assert.equal(submitted.snapshot.description,draft.saved.snapshot.description);
+  assert.deepEqual(submitted.snapshot.lines.map(({ID,...line})=>line),draft.saved.snapshot.lines.map(({ID,...line})=>line));
+  assert.equal(runtime.tables().PO_Operation[0].Actor,foreign?12:19);
+  assert.equal(runtime.tables().PO_Operation.at(-1).Actor,19);
+  assert.equal(runtime.tables().Budget_Modification.length,0);
+}
+const delegatedDraft=ownDraft();
+const delegatedData=delegatedDraft.r.tables();
+delegatedData.User_Access[0]={...actor,Create_Purchase_Orders:false,Submit_Saved_Purchase_Orders:true};
+const revoked=fixture({tables:delegatedData,afterLock:tables=>{tables.User_Access[0].Submit_Saved_Purchase_Orders=false;}});
+assert.equal(call(revoked,follow(delegatedDraft.saved,{action:'Submit',submitSavedDraft:true})).success,false);
+assert.equal(revoked.tables().Payment_Request[0].PO_Status,'Draft');
+assert.equal(revoked.tables().PO_Phase_Lock.length,0);
+
 console.log('PASS: create-only native PO new/save/reopen/submit/recover; immutable actor ownership; legacy all/owned editors; denied foreign/rejected/in-flight/delete/manual-mod/archived paths; identity/cardinality, revision/idempotency and post-lock revocation; approval-gated shortfall mods.');
 console.log('PASS: Const captured PO approvals stay read-only, truthful hints, no foreign notification retry, own submission notification/recovery retained without approval authority.');

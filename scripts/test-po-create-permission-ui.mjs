@@ -67,7 +67,7 @@ const u=vm.createContext({model:{budgetId:budget.ID,editable:false,loadState:'lo
   allocationRows:()=>[{budgetItemId:'90071992547409935',verified:true,available:2000n,pending:0n}],controller:{begin:async p=>{calls.push(p);}}
 });u.root=u;u.itemRows=()=>u.model.lines.map(line=>({id:line.budgetItemId,department:'Development'}));
 vm.runInContext(fs.readFileSync('widgets/budget-manager/src/app/po-domain.js','utf8'),u);
-for(const name of ['canAmend','canCompose','readOnly','canDelete','canCreateVendor','dateValid','totals','save'])vm.runInContext(helper(ui,name),u);
+for(const name of ['canAmend','canCompose','canSubmitSavedDraft','readOnly','canDelete','canCreateVendor','dateValid','totals','save'])vm.runInContext(helper(ui,name),u);
 assert.equal(u.readOnly(),false,'Create-only user can compose a new PO');
 assert.equal(u.canCreateVendor(),false,'PO creation does not grant Vendor creation');
 assert.equal(u.canDelete(),false);
@@ -105,7 +105,7 @@ const p=vm.createContext({model:{budgetId:budget.ID,editable:false,loadState:'lo
   setTimeout:fn=>{const id=++previewTimerId;previewTimers.set(id,fn);return id;},clearTimeout:id=>previewTimers.delete(id),
   call:async payload=>{previewCalls.push(payload);return {contract:'po-v1',success:true,approvalPreview:{roles:[{role:'VP',order:1,name:'Territory VP',email:'vp@example.com'},{role:'CFO',order:2,name:'Test CFO',email:'cfo@example.com'}]}};}
 });
-for(const name of ['canAmend','canCompose','readOnly','patchContext','approverCount','patchApprovers','bundleHtml'])vm.runInContext(helper(ui,name),p);
+for(const name of ['canAmend','canCompose','canSubmitSavedDraft','readOnly','patchContext','approverCount','patchApprovers','bundleHtml'])vm.runInContext(helper(ui,name),p);
 editor=false;creation=true;p.patchContext();
 assert.equal(previewTimers.size,1,'A PO-only creator schedules approval lookup without Budget edit access');
 assert.equal(p.approverCount(),'…','Tab refreshes preserve the checking count until the real route arrives');
