@@ -5,7 +5,7 @@ import {compileDelugePO} from './test-po-test-cfo-backend.mjs';
 
 // Execute the checked-in new Deluge bodies against native-shaped lookup and
 // record fixtures. No network, Creator mutations or real email sends occur.
-const names=['activityEmailClaim','poEmailCanRetry','poEmailCanViewActivity','poEmailCanReadPO','poEmailActivityRow','renderPurchaseOrderOutcomeEmail','buildPurchaseOrderOutcomeEmail','poOutcomeEmailReady','poOutcomeNotificationStatus','sendPurchaseOrderOutcomeEmail','poEmailActivity','sendPurchaseOrderEmail','poActorResponse'];
+const names=['approvalEmailMatrix','approvalEmailWorkbook','activityEmailClaim','poEmailCanRetry','poEmailCanViewActivity','poEmailCanReadPO','poEmailActivityRow','renderPurchaseOrderOutcomeEmail','buildPurchaseOrderOutcomeEmail','poOutcomeEmailReady','poOutcomeNotificationStatus','sendPurchaseOrderOutcomeEmail','poEmailActivity','sendPurchaseOrderEmail','poActorResponse'];
 const sources=Object.fromEntries(names.map(name=>[name,fs.readFileSync(`creator/functions/${name}.dg`,'utf8')]));
 // Deluge regex strings must use the already native-verified Construction
 // validator. The JS adapter unescapes strings differently and hid the old
@@ -54,12 +54,12 @@ function runtime(options={}){
  function insertRecord(form,data){if(data.Claim_Key&&tables[form].some(row=>row.Claim_Key===data.Claim_Key))throw Error('Duplicate native Claim_Key');data.ID=String(++nextId);tables[form].push(data);if(hook)hook('insert',data);return data.ID;}
  function sendMail(envelope){if(options.failMail)throw Error('Ambiguous email failure');mails.push({...envelope});if(hook)hook('mail',envelope);}
  var thisapp={environment:{type:options.environment??'Production'},permissions:{profileForUser(){return options.profile??'CFO';}},poCurrencyString(v){return /^\\d+(?:\\.\\d{1,2})?$/.test(v)?Number(v).toFixed(2):'';}};
- thisapp.poApprovalBundle=function(id){if(options.bundleFailure)return map({success:false,error:'Invalid captured route'});return map({success:true,bundle:{submitterId:'${SAM}',rows:[{id:'4410926123456000041',userAccessId:'${SAM}',status:'Approved'}],active:tables.Payment_Request[0].PO_Approval_State==='Pending'?{id:'4410926123456000041',userAccessId:'${SAM}',role:'CFO',name:'Sam Spears'}:{},modifications:[]}});};
+ thisapp.poApprovalBundle=function(id){if(options.bundleFailure)return map({success:false,error:'Invalid captured route'});return map({success:true,bundle:{submitterId:'${SAM}',rows:[{id:'4410926123456000041',userAccessId:'${SAM}',role:'CFO',name:'Sam Spears',status:'Approved'}],active:tables.Payment_Request[0].PO_Approval_State==='Pending'?{id:'4410926123456000041',userAccessId:'${SAM}',role:'CFO',name:'Sam Spears'}:{},modifications:[]}});};
  thisapp.poSnapshot=function(id){return map({success:true,snapshot:{id,budgetId:'${BUDGET}',revision:tables.Payment_Request[0].PO_Revision,approvalState:tables.Payment_Request[0].PO_Approval_State,commitmentState:'Reserved',approvalBundle:{modifications:options.withModification?[{budgetItemId:'4410926123456000021'}]:[]}}});};
  thisapp.poBudgetBalances=function(){throw Error('Outcome eligibility must never scan the entire phase');};
  thisapp.poBudgetBalancesForItems=function(budgetId,items){scopedBalanceCalls.push({budgetId,items});return map({success:!options.balanceFailure,balances:[{budgetItemId:'4410926123456000021',finalCents:'10000',modCents:'0'}]});};
  thisapp.poExcelWorkbook=function(){return map({success:!options.workbookFailure,content:'<Workbook><Worksheet/></Workbook>',emailSheet:'<Worksheet/>',filename:'PO.xls'});};thisapp.poElementExportRows=function(){return [];};
- thisapp.approvalWorkbookXlsxFile=function(xml,name){return map({success:true,file:{name}});};
+ thisapp.approvalWorkbookXlsxFile=function(xml,name){return map({success:true,file:{name,xml}});};
  `,c);
  for(const name of names){try{vm.runInContext(programs[name]+`;thisapp.${name}=${name};`,c);}catch(error){throw Error(name+': '+error.message+'\n'+programs[name]);}}
  const call=(name,...args)=>{c.args=args;return vm.runInContext(`${name}(...args.map(value=>typeof value==='object'?map(value):value))`,c);};
@@ -76,7 +76,14 @@ function runtime(options={}){
  const sent=h.send();assert.equal(sent.state,'Sent',JSON.stringify(sent));assert.equal(sent.emailSent,true);assert.equal(sent.sentCount,3);assert.equal(h.mails.length,3);assert.equal(h.tables.Activity_Log.filter(r=>r.Event==='Approved Email').length,3);assert.equal(h.tables.Activity_Log.filter(r=>r.Event==='Approved Email Address Claim').length,3);
  assert.equal(h.c.scopedBalanceCalls.length,0,'an outcome with no modifications performs no financial balance scan');
  assert.equal(JSON.parse(h.tables.Activity_Log.find(r=>r.Event==='Approved Email Plan').Snapshot).body,undefined,'immutable plan stores compact facts rather than repeated markup');
- for(const mail of h.mails){assert.equal(mail.from,'Notifications@wbdevelopment.com');assert.equal(mail.Attachments,undefined,'outcomes contain only compact summary and link');}
+ for(const mail of h.mails){
+  assert.equal(mail.from,'Notifications@wbdevelopment.com');
+  assert.equal(mail.Attachments.name,'Purchase-Order-Approved.xlsx');
+  assert.match(mail.Attachments.xml,/Cost Code Summary[^]*12\.35/);
+  assert.match(mail.message,/>Approvers<[^]*>Approved</);
+  if(mail.to==='sam@example.test')assert.match(mail.message,/>Sam Spears</);
+  else assert.doesNotMatch(mail.message,/>Sam Spears</,'outcome-only contacts cannot see approver names');
+ }
  h.send();h.activity();h.call('poEmailActivity',{action:'CheckOutcomeEmail',id:PO,budgetId:BUDGET,userAccessId:SAM,expectedRevision:'submission-one'});assert.equal(h.mails.length,3,'duplicate initial send/check never resends');
  const rows=h.activity().events;assert.equal(rows.length,3);assert.ok(rows.every(r=>r.sentAt&&r.status==='Sent'&&r.recipientKey));assert.ok(rows.every(r=>!r.canRetry));
  const before=h.tables.Activity_Log.length;h.tables.Payment_Request[0].PO_Revision='submission-two';h.tables.PO_Item.forEach(line=>line.Revision='submission-two');h.send();assert.equal(h.mails.length,6,'new submission revision is a legitimate new outcome');assert.ok(h.tables.Activity_Log.length>before);
@@ -134,7 +141,7 @@ for(const [environment,path] of [['Production','/wbdevelopment/land-master/'],['
 {
  const h=runtime();h.tables.User_Access[0].Edit_All_Budgets=true;h.eval(`for(let i=0;i<60;i++)tables.Activity_Log.push({ID:String(4410926999999999000n+BigInt(i)),Object_Type:'Purchase Order',Object_ID:'${PO}',Context_Type:'Budget',Context_ID:'${BUDGET}',Process:'PO Approval',Event:'Approved Email',Operation_ID:'pagination-fixture',Attempt_No:1,Status:'Sent',Recipient_Email:'sam@example.test',Recipient_Name:'Sam',Started_At:'2026-11-10T10:30:00-06:00',Sent_At:'2026-11-10T10:30:00-06:00',Snapshot:JSON.stringify({revision:'submission-one',recipientKey:'row-'+i})});`);const first=h.activity();assert.equal(first.events.length,50);assert.equal(first.hasMore,true);assert.equal(typeof first.nextCursor,'string');const second=h.activity({cursor:first.nextCursor});assert.equal(second.events.length,10);assert.equal(second.hasMore,false);assert.equal(second.nextCursor,'');assert.equal(new Set([...first.events,...second.events].map(row=>row.id)).size,60,'bounded cursor pages expose older audit rows exactly once');assert.equal(h.activity({cursor:123}).success,false,'numeric cursors cannot round Creator identities');
 }
-assert.doesNotMatch(sources.sendPurchaseOrderOutcomeEmail,/Attachments\s*:/,'new outcome source sends no workbook');
+assert.match(sources.sendPurchaseOrderOutcomeEmail,/Attachments\s*:file:attachmentFile/);
 assert.doesNotMatch(sources.poEmailActivity,/Activity_Log\[[^\]]*\|\|/,'native Event membership must not let the formatter detach the Budget/context scope');
 assert.match(sources.poEmailActivity,/Event in emailEvents/);
 assert.match(sources.poActorResponse,/if\(canReadEmail && terminalEmailOutcome\)/,'native privacy predicate is one conjunction after the outcome OR is evaluated separately');

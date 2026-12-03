@@ -19,6 +19,7 @@ string sendApprovalReminders()
 	// Every run that sends anything emails rbelliveau@wbdevelopment.com a recap
 	// table (type, recipient, role, item). A day with nothing due stays silent.
 	today = zoho.currentdate;
+	completionSweep = thisapp.processFinancialApprovalCompletions();
 	tdStyle = "padding:6px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#0f2744;";
 	thStyle = "padding:7px 10px;text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#5c7394;border-bottom:2px solid #cbd5e1;";
 	/********* PASS 1: CONTRACT APPROVALS *********/

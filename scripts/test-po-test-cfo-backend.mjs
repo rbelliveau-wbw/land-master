@@ -7,7 +7,7 @@ import {approvalXlsxFixture,readApprovalXlsx} from './lib/approval-xlsx-fixture.
 
 // Execute the checked-in Deluge functions against local records. This harness
 // verifies behavior; it does not replace native Creator compilation or email QA.
-const names=['approvalConfigurationSnapshot','resolveApprovalRoute','manageApprovalPolicies','poApprovalBundle','poEmailCanViewActivity','poEmailCanReadPO','poActorResponse','handlePurchaseOrderApproval','activityEmailClaim','sendPurchaseOrderEmail','poExcelWorkbook','poValidatePayload','managePurchaseOrder'];
+const names=['approvalEmailMatrix','approvalConfigurationSnapshot','resolveApprovalRoute','manageApprovalPolicies','poApprovalBundle','poEmailCanViewActivity','poEmailCanReadPO','poActorResponse','handlePurchaseOrderApproval','activityEmailClaim','sendPurchaseOrderEmail','poExcelWorkbook','poValidatePayload','managePurchaseOrder'];
 const source=Object.fromEntries(names.map(name=>[name,fs.readFileSync(`creator/functions/${name}.dg`,'utf8')]));
 // Creator keeps native record iterator types across branches. Reusing one for a
 // function-result map compiles but fails at runtime; JS alone cannot model it.
@@ -120,7 +120,7 @@ assert.equal(lines.D2.v,2);assert.equal(lines.D2.w,'2');assert.equal(lines.F2.v,
 assert.equal(lines.D3,undefined);assert.equal(lines.F3,undefined);assert.equal(lines.G3.v,35);
 assert.equal(lines.A4.v,'Total');assert.equal(lines.G4.v,55);
 assert.match(packet.message,/Line Items[^]*Total PO Request[^]*\$55\.00[^]*Budget Modifications/);
-assert.doesNotMatch(packet.message,/Previous Approvers/,'first approver has no predecessor');
+assert.match(packet.message,/>Approvers<[^]*Sam|>Approvers<[^]*Robby Belliveau/);
 assert.equal(lines.C3.v,'=1+1');assert.equal(lines.C3.f,undefined);
 assert.equal(lines.C2.v,"Changed <description> O'Brien scope='literal'");
 assert.equal(attached.Sheets['Purchase Order'].H10.f,'SUM($H$8:$H$9)');

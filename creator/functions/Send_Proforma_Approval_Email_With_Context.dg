@@ -34,7 +34,8 @@
 		priorApprovers = "";
 		if(!completionEmail && approvalRow.Status == "Pending")
 		{
-			for each prior in Budget_Approvals[Proforma == proformaIdLong && Status == "Approved" && Sort_Order < approvalRow.Sort_Order] sort by Sort_Order
+			roster = List();
+			for each prior in Budget_Approvals[Proforma == proformaIdLong] sort by Sort_Order
 			{
 				priorEmail = ifnull(prior.Approver,"").toString().trim();
 				priorName = priorEmail;
@@ -43,10 +44,9 @@
 					priorAccess = User_Access[Approver_Email == priorEmail || User == priorEmail];
 					if(priorAccess.count() == 1) { priorName = ifnull(priorAccess.Full_Name,priorEmail); }
 				}
-				priorRole = thisapp.PF_Packet_Escape(ifnull(prior.Title,"Approver").toString());
-				priorApprovers = priorApprovers + "<li><strong>" + thisapp.PF_Packet_Escape(priorName) + "</strong> · " + priorRole + "</li>";
+				roster.add({"role":ifnull(prior.Title,"Approver"),"name":priorName,"status":ifnull(prior.Status,"Not Sent")});
 			}
-			if(priorApprovers != "") { priorApprovers = "<h3 style='font-size:16px;margin:0 0 6px'>Previous Approvers</h3><ul style='margin:0 0 16px;padding-left:20px'>" + priorApprovers + "</ul>"; }
+			priorApprovers = thisapp.approvalEmailMatrix(roster);
 		}
 		if(completionEmail)
 		{

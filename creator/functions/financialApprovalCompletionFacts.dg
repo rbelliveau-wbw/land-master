@@ -1,0 +1,57 @@
+map financialApprovalCompletionFacts(string kind, string recordId)
+{
+	try
+	{
+		if(!recordId.matches("^[1-9][0-9]*$")) { return {"success":false}; }
+		id = recordId.toLong();
+		budgetId = "";
+		label = "";
+		amount = null;
+		if(kind == "Budget Modification")
+		{
+			modification = Budget_Modification[ID == id && Status == "Approved"];
+			if(modification.count() != 1 || modification.Budget == null || ifnull(modification.Reference_Number,"").startsWith("PO:")) { return {"success":false}; }
+			budgetId = modification.Budget.ID.toString();
+			label = ifnull(modification.Budget.Budget_Name,"") + " · " + ifnull(modification.Budget_Item.Item_Name,"Budget Modification");
+			amount = modification.Amount;
+			if(amount != null && modification.Modification_Type == "Decrease") { amount = 0 - amount; }
+			chain = Budget_Approvals[Budget_Modification == id && Type1 == "Modification"] sort by Sort_Order;
+		}
+		else if(kind == "Budget")
+		{
+			budget = Add_Budget[ID == id && Archived != true];
+			if(budget.count() != 1) { return {"success":false}; }
+			budgetId = recordId;
+			label = ifnull(budget.Budget_Name,"");
+			amount = budget.Budget_Grand_Total;
+			chain = Budget_Approvals[Budget == id && (Type1 == "Construction" || Type1 == "Development")] sort by Sort_Order;
+			if(Budget_Approvals[Budget == id && Type1 == "Development"].count() == 0 ||
+				Budget_Approvals[Budget == id && Type1 == "Construction"].count() == 0) { return {"success":false}; }
+		}
+		else { return {"success":false}; }
+		if(chain.count() == 0 || chain.count() > 40) { return {"success":false}; }
+		approvers = List();
+		addresses = List();
+		version = "";
+		for each step in chain
+		{
+			if(step.Status != "Approved") { return {"success":false}; }
+			address = ifnull(step.Approver,"").trim().toLowerCase();
+			role = ifnull(step.Title,"Approver");
+			if(kind == "Budget") { role = step.Type1 + " · " + role; }
+			name = address;
+			if(address != "")
+			{
+				account = User_Access[Approver_Email == address || User == address];
+				if(account.count() == 1 && ifnull(account.Full_Name,"").trim() != "") { name = account.Full_Name; }
+			}
+			approvers.add({"name":name,"role":role,"status":step.Status});
+			version = version + "|" + step.ID + "|" + address + "|" + ifnull(step.Responded_Date,"").toString();
+			if(address != "" && !addresses.contains(address)) { addresses.add(address); }
+		}
+		label = label.replaceAll(" +-[ ]+[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}(?= *·|$)","");
+		return {"success":true,"budgetId":budgetId,"label":label,"amount":amount,"approvers":approvers,"addresses":addresses,"signature":zoho.encryption.sha256(version)};
+	}
+	catch(factsError) { return {"success":false}; }
+	return {"success":false};
+}

@@ -11,7 +11,7 @@ function compile(source){
   for(;;){const next=source.replace(/\{([^{}]*)\}/g,(whole,body)=>/^\s*"(?:\\.|[^"\\])*"\s*:/.test(body)?'recordValues('+body.replace(/(^|,)\s*("(?:\\.|[^"\\])*")\s*:/g,'$1$2,')+')':whole);if(next===source)break;source=next;}
   return translate(source).js.replace(/\.length\(\)/g,'.length').replace(/catch\s*\(\s*(\w+)\s*\)\s*\{/g,(_,error)=>'catch('+error+') { throw '+error+';');
 }
-const programs=['activityEmailClaim','poExcelWorkbook','sendPurchaseOrderEmail'].map(name=>compile(fs.readFileSync('creator/functions/'+name+'.dg','utf8'))+';thisapp.'+name+'='+name+';').join('\n');
+const programs=['approvalEmailMatrix','activityEmailClaim','poExcelWorkbook','sendPurchaseOrderEmail'].map(name=>compile(fs.readFileSync('creator/functions/'+name+'.dg','utf8'))+';thisapp.'+name+'='+name+';').join('\n');
 function runtime(modifications){
   const c=vm.createContext({input:modifications});
   vm.runInContext(`

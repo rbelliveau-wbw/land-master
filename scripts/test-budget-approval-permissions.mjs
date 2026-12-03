@@ -16,6 +16,7 @@ function fixture({actor=baseActor,users,profile='Dev/Land Acq - Proforma & Budge
     thisapp.syncBudgetApprovalStatus=function(){effects.push('sync');return 'OK';};
     thisapp.sendApprovalEmail=function(bid,aid){effects.push('mail');tables.Budget_Approvals.find(row=>row.ID===aid).Sent_Date='2026-10-26';return 'OK';};
     thisapp.applyBudgetTrackFinalState=function(){effects.push('financial');return 'OK';};
+    thisapp.queueFinancialApprovalCompletion=function(kind,bid){effects.push(kind+'/'+bid);return 'Completion email queued.';};
     Object.defineProperty(tables.Add_Budget[0],'Approvals',{enumerable:true,get(){return tables.Budget_Approvals.filter(row=>row.Budget===61).map(record);}});
     ${programs}`,r.c);
   return r;
@@ -97,6 +98,7 @@ for(const otherStatus of ['Approved','Pending',null]){
   assert.equal(result.budgetId,'61');
   assert.equal(result.approvalId,'72');
   assert.equal(result.approvedPdfRequested,otherStatus==='Approved');
+  assert.equal(final.c.effects.includes('Budget/61'),otherStatus==='Approved','completion is queued only after both tracks finish');
   assert.equal(final.tables().Budget_Approvals[1].Status,'Approved');
   assert.ok(final.tables().Budget_Item.every((item,i)=>item.Budget_Ttl===(i%2?10:-1)&&item.Unapproved_Final_Budget_Ttl===0));
   assert.equal(final.tables().Add_Budget[0].Budget_Grand_Total,1016);

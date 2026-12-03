@@ -1,0 +1,113 @@
+string processFinancialApprovalCompletions()
+{
+	for each plan in Activity_Log[Process == "Financial Approval" && Event == "Completion Email Plan" && Status == "Preparing"] sort by ID range from 0 to 3
+	{
+		try
+		{
+			kind = plan.Object_Type;
+			facts = thisapp.financialApprovalCompletionFacts(kind,plan.Object_ID);
+			proof = plan.Snapshot.toMap();
+			if(facts.get("success") != true || facts.get("signature") != proof.get("signature"))
+			{
+				plan.Status = "Skipped";
+				plan.Error_Detail = "The completed approval route has changed.";
+				continue;
+			}
+			metadata = List();
+			details = List();
+			details.add({"text":kind});
+			details.add({"text":proof.get("label")});
+			metadata.add(details);
+			statusCells = List();
+			statusCells.add({"text":"Status"});
+			statusCells.add({"text":"Fully Approved"});
+			metadata.add(statusCells);
+			amountCells = List();
+			amountCells.add({"text":"Approved Amount"});
+			amountCells.add({"number":proof.get("amount")});
+			metadata.add(amountCells);
+			rosterRows = List();
+			for each approver in facts.get("approvers")
+			{
+				rosterCells = List();
+				rosterCells.add({"text":approver.get("role")});
+				rosterCells.add({"text":approver.get("name")});
+				rosterCells.add({"text":approver.get("status")});
+				rosterRows.add(rosterCells);
+			}
+			fieldHeader = {"Field","Value"};
+			approverHeader = {"Role","Approver","Status"};
+			sheets = List();
+			sheets.add({"name":"Approval Summary","header":fieldHeader,"rows":metadata});
+			sheets.add({"name":"Approvers","header":approverHeader,"rows":rosterRows});
+			file = thisapp.approvalEmailWorkbook(kind.replaceAll(" ","-") + "-Fully-Approved.xlsx",sheets);
+			if(file.get("success") != true)
+			{
+				plan.Error_Detail = "The completion workbook could not be generated. No email was sent.";
+				if(plan.Attempt_No >= 3) { plan.Status = "Failed"; }
+				else { plan.Attempt_No = plan.Attempt_No + 1; }
+				continue;
+			}
+			attachment = file.get("file");
+			safeLabel = proof.get("label").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+			subject = kind + " Fully Approved · " + proof.get("label").replaceAll("[\\r\\n]"," ");
+			body = "<div style='font-family:Arial,sans-serif;font-size:15px;color:#17385f'><h2>" + kind + " Fully Approved</h2><p>" + safeLabel + "</p>" + thisapp.approvalEmailMatrix(facts.get("approvers")) + "</div>";
+			needsRetry = false;
+			reviewDelivery = false;
+			validCount = 0;
+			for each address in facts.get("addresses")
+			{
+				if(!address.matches("^[^ @<>]+@[^ @<>]+[.][^ @<>]+$")) { reviewDelivery = true; continue; }
+				validCount = validCount + 1;
+				recipientKey = zoho.encryption.sha256(address);
+				claimKey = "mail|" + zoho.encryption.sha256(plan.Operation_ID + "|" + recipientKey) + "|1";
+				existing = Activity_Log[Claim_Key == claimKey];
+				if(existing.count() == 1)
+				{
+					if(existing.Status == "Sent") { continue; }
+					reviewDelivery = true;
+					continue;
+				}
+				deliveryProof = {"signature":facts.get("signature")};
+				event = {"operationId":plan.Operation_ID,"recipientKey":recipientKey,"objectType":kind,"objectId":plan.Object_ID,
+					"contextType":"Budget","contextId":plan.Context_ID,"process":"Financial Approval","event":"Completion Email",
+					"recipientEmail":address,"subject":subject,"snapshot":deliveryProof,"actorId":""};
+				claim = thisapp.activityEmailClaim(event,1);
+				if(claim.get("claimed") != true) { needsRetry = true; continue; }
+				delivery = Activity_Log[ID == claim.get("id").toLong()];
+				delivery.Status = "Sending";
+				try
+				{
+					sendmail
+					[
+						from :"Notifications@wbdevelopment.com"
+						to :address
+						subject :subject
+						message :body
+						Attachments :file:attachment
+					]
+					delivery.Sent_At = zoho.currenttime;
+					delivery.Status = "Sent";
+				}
+				catch(sendError)
+				{
+					delivery.Status = "Unknown";
+					delivery.Error_Detail = "The completion email delivery could not be confirmed.";
+					reviewDelivery = true;
+				}
+			}
+			if(!needsRetry)
+			{
+				plan.Status = if(reviewDelivery || validCount == 0,"Unknown","Sent");
+				if(plan.Status == "Sent") { plan.Sent_At = zoho.currenttime; }
+			}
+		}
+		catch(planError)
+		{
+			plan.Error_Detail = "The completion email could not be prepared.";
+			if(plan.Attempt_No >= 3) { plan.Status = "Failed"; }
+			else { plan.Attempt_No = plan.Attempt_No + 1; }
+		}
+	}
+	return "Completion email sweep finished.";
+}

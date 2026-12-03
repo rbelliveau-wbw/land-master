@@ -67,10 +67,19 @@ map buildPurchaseOrderOutcomeEmail(string purchaseOrderId)
 		url = appBase + "/land-master/#Page:Budget_Management1?budgetId=" + po.Budget.toString() + "&amp;purchaseOrderId=" + purchaseOrderId;
 		codeRows = List();
 		for each code in codes { codeRows.add({"code":code,"cents":codeTotals.get(code).toString()}); }
-		subject = "Purchase Order " + outcome + " · " + ifnull(po.Budget.Budget_Name,"").replaceAll("[\\r\\n]"," ") + " · " + amountDisplay;
+		budgetLabel = ifnull(po.Budget.Budget_Name,"").replaceAll(" +-[ ]+[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}$","");
+		subject = "Purchase Order " + outcome + " · " + budgetLabel.replaceAll("[\\r\\n]"," ") + " · " + amountDisplay;
 		if(environmentName == "development") { subject = "[DEV TEST] " + subject; }
 		if(checked.get("bundle").get("poTestCFO") != null) { subject = "[PO TEST] " + subject; }
-		result = {"success":true,"recipients":recipients,"subject":subject,"outcome":outcome,"revision":po.PO_Revision,"budgetId":po.Budget.toString(),"objectId":purchaseOrderId,"amount":po.PO_Amount_Exact,"phaseName":ifnull(po.Budget.Budget_Name,""),"vendorName":ifnull(po.Vendor.Vendor_Name,""),"costCodes":codeRows,"url":url};
+		bundle = checked.get("bundle");
+		approverRows = List();
+		for each step in ifnull(bundle.get("rows"),List())
+		{
+			approverRows.add({"role":step.get("role"),"name":step.get("name"),"status":step.get("status"),"personId":step.get("userAccessId")});
+		}
+		result = {"success":true,"recipients":recipients,"subject":subject,"outcome":outcome,"revision":po.PO_Revision,"budgetId":po.Budget.toString(),"objectId":purchaseOrderId,"amount":po.PO_Amount_Exact,"phaseName":budgetLabel,"vendorName":ifnull(po.Vendor.Vendor_Name,""),"costCodes":codeRows,"url":url};
+		result.put("approvers",approverRows);
+		result.put("submitterId",bundle.get("submitterId"));
 		if(po.PO_Original != null)
 		{
 			outcomeBaseline = po.PO_Supplement_Baseline.toMap(); previousAmount = 0.00;
