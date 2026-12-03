@@ -716,7 +716,8 @@ string managePurchaseOrder(string payload)
 			}
 			result = thisapp.poSnapshot(po.ID.toString());
 			result.put("contract","po-v1");
-			if(result.get("success") == true && (canCreatePO || canSubmitSavedDraft) && budget.Archived != true)
+			canCheckRecovery = canCreatePO || canSubmitSavedDraft;
+			if(result.get("success") == true && canCheckRecovery && budget.Archived != true)
 			{
 				failedGetOp = PO_Operation[Token == po.PO_Revision && Purchase_Order == po.ID && Budget == budget.ID && Actor == access.ID];
 				failedGetLock = PO_Phase_Lock[Phase_Key == budgetId && Operation_Token == po.PO_Revision && Actor == access.ID];
@@ -1276,7 +1277,8 @@ string managePurchaseOrder(string payload)
 			{
 				result.put("error","The PO changed while this request was waiting.");
 			}
-			if(submitSavedDraft && (po.Request_Type != "Purchase Order" || po.PO_Status != "Draft" || po.PO_Commitment_State != "None" || po.PO_Approval_State != "Not Configured"))
+			draftStillOpen = po.Request_Type == "Purchase Order" && po.PO_Status == "Draft" && po.PO_Commitment_State == "None" && po.PO_Approval_State == "Not Configured";
+			if(submitSavedDraft && draftStillOpen != true)
 			{
 				result.put("error","The draft is no longer available for submission.");
 			}
