@@ -1,3 +1,12 @@
+## Gross Profit Column in the Pro Formas Report
+
+The Pro Formas report labels its sortable profit column Gross Profit, matching
+the Dashboard and Edit Pro Forma. Values and sorting still use the existing
+Creator field Add_Pro_Forma.Net_Profit. The Dashboard Sensitivity label also
+uses Title Case.
+
+Production rollback: Proforma Manager widget release 1.80.164.
+
 ## Gross Profit Card in Edit Pro Forma
 
 In the two-column editor, the navy Gross Profit card stays at the top of
