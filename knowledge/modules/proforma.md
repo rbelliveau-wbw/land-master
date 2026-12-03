@@ -1,3 +1,12 @@
+## Gross Profit Card in Edit Pro Forma
+
+In the two-column editor, the navy Gross Profit card stays at the top of
+the workspace as the form scrolls. Inflows, Outflows, Timeline and the
+editor actions scroll with the form. Gross Profit uses the same calculation
+as the Dashboard.
+
+Production rollback: Proforma Manager widget release 1.80.163.
+
 ## Offer Company Facility ID — 1.80.152, November 13, 2026
 
 Create Purchasing Company accepts exactly three suffix digits. The existing
