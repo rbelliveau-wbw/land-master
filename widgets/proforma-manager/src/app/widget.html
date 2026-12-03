@@ -8,27 +8,27 @@
 <script src="runtime-context.js"></script>
 <script src="creator-data.js"></script>
 <script src="pf-controller.js"></script>
-<script src="pf-save-verification.js?v=1.80.164"></script>
-<script src="pf-save-audit.js?v=1.80.164"></script>
-<script src="pf-input-rules.js?v=1.80.164"></script>
-<script src="pf-input-validation.js?v=1.80.164"></script>
-<script src="pf-progress.js?v=1.80.164"></script>
+<script src="pf-save-verification.js?v=1.80.165"></script>
+<script src="pf-save-audit.js?v=1.80.165"></script>
+<script src="pf-input-rules.js?v=1.80.165"></script>
+<script src="pf-input-validation.js?v=1.80.165"></script>
+<script src="pf-progress.js?v=1.80.165"></script>
 <script src="phase-sales-engine.js"></script>
 <script src="phase-month-picker.js"></script>
-<script src="location-pickers.js?v=1.80.164" defer></script>
-<link rel="stylesheet" href="location-pickers.css?v=1.80.164">
-<link rel="stylesheet" href="interaction-motion.css?v=1.80.164">
-<script src="interaction-motion.js?v=1.80.164"></script>
-<script src="interaction-surfaces.js?v=1.80.164"></script>
-<script src="number-edit-commit.js?v=1.80.164"></script>
-<script src="number-transitions.js?v=1.80.164"></script>
-<script src="number-views.js?v=1.80.164"></script>
-<link rel="stylesheet" href="number-transitions.css?v=1.80.164">
+<script src="location-pickers.js?v=1.80.165" defer></script>
+<link rel="stylesheet" href="location-pickers.css?v=1.80.165">
+<link rel="stylesheet" href="interaction-motion.css?v=1.80.165">
+<script src="interaction-motion.js?v=1.80.165"></script>
+<script src="interaction-surfaces.js?v=1.80.165"></script>
+<script src="number-edit-commit.js?v=1.80.165"></script>
+<script src="number-transitions.js?v=1.80.165"></script>
+<script src="number-views.js?v=1.80.165"></script>
+<link rel="stylesheet" href="number-transitions.css?v=1.80.165">
 <script src="budget-transfer-model.js?v=1.80.61"></script>
-<script src="budget-transfer-ui.js?v=1.80.164"></script>
-<link rel="stylesheet" href="budget-transfer.css?v=1.80.164">
-<script src="comments.js?v=1.80.164"></script>
-<link rel="stylesheet" href="comments.css?v=1.80.164">
+<script src="budget-transfer-ui.js?v=1.80.165"></script>
+<link rel="stylesheet" href="budget-transfer.css?v=1.80.165">
+<script src="comments.js?v=1.80.165"></script>
+<link rel="stylesheet" href="comments.css?v=1.80.165">
 <link rel="stylesheet" href="phase-month-picker.css">
 <style>
 /* ── TOKENS ── matches Budget Manager chrome ── */
@@ -1858,8 +1858,8 @@ table.mp tr.nonmaster td{color:var(--faint);font-style:italic}
 .pf-attachment-modal[hidden]{display:none}.pf-attachment-modal{position:fixed;inset:0;z-index:9400;display:grid;place-items:center;background:rgba(11,25,46,.45);backdrop-filter:blur(2px);padding:18px}.pf-attachment-modal-dialog{position:relative;width:min(940px,100%);max-height:90vh;display:flex;flex-direction:column;background:#fff;border-radius:14px;border-top:4px solid #285b97;box-shadow:0 24px 70px rgba(9,29,57,.3);overflow:hidden}.pf-attachment-modal-panel{min-height:0;overflow:auto}.pf-attachment-modal .sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.pf-attachment-modal .pf-attachment-card-head{position:sticky;top:0;z-index:1;padding-right:66px}.pf-attachment-modal .pf-attachment-record-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf-attachment-modal-close{position:absolute;right:18px;top:15px;z-index:2;width:32px;height:32px;box-sizing:border-box;padding:0;display:grid;place-items:center;background:#f8fafc;border:1px solid #cbd9eb;border-radius:9px;color:#94a3b8;cursor:pointer}.pf-attachment-modal-close svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.pf-attachment-modal-close:hover{background:#eef2f8}.pf-attachment-modal-close:focus-visible{outline:2px solid #2563eb;outline-offset:2px}.pf-attachment-modal-close:disabled{opacity:.45;cursor:wait}
 </style>
 <link rel="stylesheet" href="report-layout.css?v=1.77.1">
-<script src="success-feedback.js?v=1.80.164"></script>
-<link rel="stylesheet" href="modal-layout.css?v=1.80.164">
+<script src="success-feedback.js?v=1.80.165"></script>
+<link rel="stylesheet" href="modal-layout.css?v=1.80.165">
 </head>
 <body>
 
@@ -1942,7 +1942,7 @@ table.mp tr.nonmaster td{color:var(--faint);font-style:italic}
         <table class="pf-list">
           <thead><tr>
             <th class="act-h"></th><th class="sortable"><button class="pf-sort-btn" type="button" data-list-sort="Name">Pro Forma <span class="pf-sort-mark" aria-hidden="true">↕</span></button></th><th>Lock</th><th class="sortable"><button class="pf-sort-btn" type="button" data-list-sort="Owner">Owners <span class="pf-sort-mark" aria-hidden="true">↕</span></button></th><th class="sortable"><button class="pf-sort-btn" type="button" data-list-sort="Probability">Stage <span class="pf-sort-mark" aria-hidden="true">↕</span></button></th><th class="sortable"><button class="pf-sort-btn" type="button" data-list-sort="Status">Status <span class="pf-sort-mark" aria-hidden="true">↕</span></button></th><th class="num sortable"><button class="pf-sort-btn" type="button" data-list-sort="Lots">Lots <span class="pf-sort-mark" aria-hidden="true">↕</span></button></th><th class="num sortable"><button class="pf-sort-btn" type="button" data-list-sort="Total_Acres">Acres <span class="pf-sort-mark" aria-hidden="true">↕</span></button></th>
-            <th class="num sortable"><button class="pf-sort-btn" type="button" data-list-sort="Land_Cost">Land Cost <span class="pf-sort-mark" aria-hidden="true">↕</span></button></th><th class="num sortable"><button class="pf-sort-btn" type="button" data-list-sort="Net_Profit">Net Profit <span class="pf-sort-mark" aria-hidden="true">↕</span></button></th><th class="num sortable"><button class="pf-sort-btn" type="button" data-list-sort="ROI1">ROI <span class="pf-sort-mark" aria-hidden="true">↕</span></button></th><th class="num sortable"><button class="pf-sort-btn" type="button" data-list-sort="IRR">IRR <span class="pf-sort-mark" aria-hidden="true">↕</span></button></th><th class="num sortable"><button class="pf-sort-btn" type="button" data-list-sort="XIRR">XIRR <span class="pf-sort-mark" aria-hidden="true">↕</span></button></th>
+            <th class="num sortable"><button class="pf-sort-btn" type="button" data-list-sort="Land_Cost">Land Cost <span class="pf-sort-mark" aria-hidden="true">↕</span></button></th><th class="num sortable"><button class="pf-sort-btn" type="button" data-list-sort="Net_Profit">Gross Profit <span class="pf-sort-mark" aria-hidden="true">↕</span></button></th><th class="num sortable"><button class="pf-sort-btn" type="button" data-list-sort="ROI1">ROI <span class="pf-sort-mark" aria-hidden="true">↕</span></button></th><th class="num sortable"><button class="pf-sort-btn" type="button" data-list-sort="IRR">IRR <span class="pf-sort-mark" aria-hidden="true">↕</span></button></th><th class="num sortable"><button class="pf-sort-btn" type="button" data-list-sort="XIRR">XIRR <span class="pf-sort-mark" aria-hidden="true">↕</span></button></th>
             <th class="sortable"><button class="pf-sort-btn" type="button" data-list-sort="Estimated_Purchase_Date">Project Start <span class="pf-sort-mark" aria-hidden="true">↕</span></button></th><th class="sortable"><button class="pf-sort-btn" type="button" data-list-sort="Estimated_Completion">Est. Completion <span class="pf-sort-mark" aria-hidden="true">↕</span></button></th>
           </tr></thead>
           <tbody id="listBody"></tbody>
@@ -2274,7 +2274,7 @@ table.mp tr.nonmaster td{color:var(--faint);font-style:italic}
 <script>
 (function(){
 "use strict";
-var PFW_VERSION="1.80.164";
+var PFW_VERSION="1.80.165";
 /* ════════════════════════════════════════════════════════════
    CONFIG — report/form link names (edit here if yours differ)
    ════════════════════════════════════════════════════════════ */
@@ -8030,7 +8030,7 @@ function renderDealHeavy(){
           +'<span class="sens-test">'+esc(b.span)+'</span>'
           +'<div class="sens-track"><div class="sens-bar" style="width:'+w+'%"></div></div>'
           +'<span class="sens-val"><b>'+irrText+'</b><small>IRR</small></span>'
-          +'<span class="sens-val profit"><b>'+npText+'</b><small>Gross profit</small></span>'
+          +'<span class="sens-val profit"><b>'+npText+'</b><small>Gross Profit</small></span>'
           +'<span class="sens-tier '+tier+'">'+tierLabel+'</span>'
         +'</div>';
       }).join('');

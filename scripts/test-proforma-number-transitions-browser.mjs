@@ -120,7 +120,7 @@ try{
   await page.evaluate(()=>document.getElementById('edPanes').classList.remove('input-lock','readonly'));
   await computedInputPresentation('unlocked again');
   await unique('#vEdit');
-  assert.equal(await page.locator('.ed-side .sh-label').textContent(),'Net Profit','editor profit label stays unchanged');
+  assert.equal(await page.locator('.ed-side .sh-label').textContent(),'Gross Profit','editor profit label matches Dashboard');
   await page.locator('.ed-side').screenshot({path:path.join(output,'summary-sidebar.png')});
   const plain=await browser.newPage({viewport:{width:1580,height:1020}});await plain.route(/.*/,route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.fulfill({body:'',contentType:'text/javascript'}));await plain.addInitScript(()=>{window.ZOHO={CREATOR:{UTIL:{getInitParams:async()=>({envUrlFragment:'/environment/development',loginUser:'fixture@example.test'})}}};});await setup(plain,true);
   const existingText=target=>target.locator('#vEdit').evaluate(node=>{const clone=node.cloneNode(true);clone.querySelectorAll('.pf-number-input-display').forEach(n=>n.remove());return clone.textContent;});
