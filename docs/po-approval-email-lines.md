@@ -15,3 +15,11 @@ Regression coverage includes standard and supplemental requests, escaping, more 
 Publish `approvalWorkbookXlsx` (NodeJs with the `spreadsheetXml` string argument), `approvalWorkbookXlsxFile`, `sendPurchaseOrderEmail` and `sendModificationEmail` together. Install `creator/functions/approvalWorkbookXlsx.cjs` as the cloud function's entry point and upload `widgets/land-master/src/app/vendor/xlsx.full.min.js` into its `node_modules` folder. There are no schema, Custom API, recipient or widget dependencies to promote. The PO sender reads the verified `Budget_Modification.Reason` already included in the captured approval bundle.
 
 Verify with a synthetic workbook through both Creator runtimes and reopen fixtures for PO and Budget Modification attachments. Check reason escaping, multiline text, supplemental worksheets, formulas, typed cells and failure before delivery. Roll back by restoring and publishing the prior two sender bodies.
+
+## Approval Email Review Details
+
+PO requests list completed earlier approvers before the request details and show Total PO Request between Line Items and Budget Modifications. Budget Element Details groups cost codes in numeric order and highlights rows with a charge or credit on this PO. The attached PO Lines worksheet ends with the saved request total as a numeric currency cell. A supplement represents the amount of its new lines and keeps the family totals on the existing supporting worksheet.
+
+PO, Budget Modification, and Budget approval emails omit the generated budget creation date from the display label. Request and need-by dates remain visible. Budget Modification, Budget, and Pro Forma requests show prior approvers from the same approval route. Contract emails already show the approval chain.
+
+Apply the updated `sendPurchaseOrderEmail`, `poExcelWorkbook`, `renderPurchaseOrderOutcomeEmail`, `sendModificationEmail`, `sendApprovalEmail`, and `Send_Proforma_Approval_Email_With_Context` functions together in Creator. Roll back by restoring those six previous function bodies. This change uses the existing XLSX conversion functions and has no widget release or environment mapping.

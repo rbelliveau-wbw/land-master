@@ -99,7 +99,7 @@ string sendModificationEmail(int modificationId, string action)
 	vBudgetId = 0;
 	if(modRec.Budget != null)
 	{
-		budgetLabel = ifnull(modRec.Budget.Budget_Name,"");
+		budgetLabel = ifnull(modRec.Budget.Budget_Name,"").replaceAll(" +-[ ]+[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}$","");
 		vBudgetId = modRec.Budget.ID;
 	}
 	signPrefix = "+";
@@ -265,6 +265,21 @@ string sendModificationEmail(int modificationId, string action)
 			emailBody = "<div style='font-family:Arial,sans-serif;color:#0f172a;line-height:1.5;'>";
 			emailBody = emailBody + "<h2 style='margin:0 0 8px 0;color:#0f2744;'>Budget Modification Approval Needed</h2>";
 			emailBody = emailBody + "<p style='margin:0 0 16px 0;'>An after-finalization <b>budget modification</b> is ready for your review as <b>" + approverRole + "</b>.</p>";
+			previousApprovers = "";
+			for each prior in Budget_Approvals[Budget_Modification == vModId && Type1 == "Modification" && Status == "Approved" && Sort_Order < nextSortOrder] sort by Sort_Order
+			{
+				priorAddress = ifnull(prior.Approver,"").trim();
+				priorName = priorAddress;
+				if(priorAddress != "")
+				{
+					priorAccess = User_Access[Approver_Email == priorAddress || User == priorAddress];
+					if(priorAccess.count() == 1) { priorName = ifnull(priorAccess.Full_Name,priorAddress); }
+				}
+				priorName = priorName.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+				priorRole = ifnull(prior.Title,"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+				previousApprovers = previousApprovers + "<li><strong>" + priorName + "</strong> · " + priorRole + "</li>";
+			}
+			if(previousApprovers != "") { emailBody = emailBody + "<h3 style='font-size:16px;margin:0 0 6px'>Previous Approvers</h3><ul style='margin:0 0 16px;padding-left:20px'>" + previousApprovers + "</ul>"; }
 			emailBody = emailBody + detailCard + linkBlock + "</div>";
 			sendmail
 			[

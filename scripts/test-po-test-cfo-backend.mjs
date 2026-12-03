@@ -44,6 +44,8 @@ function runtime({context=input,policyRow=policy,login='test-owner',environment=
   function recordValues(...pairs){var data={};for(var i=0;i<pairs.length;i+=2)data[pairs[i]]=pairs[i+1];return map(data);}
 	function fieldValues(records,field){return records.map(row=>row[field]);}
   Array.prototype.add=function(v){this.push(v);};Array.prototype.get=function(i){return this[i]??null;};Array.prototype.count=Array.prototype.size=function(){return this.length;};Array.prototype.contains=function(v){return this.includes(v);};Array.prototype.toString=function(){return JSON.stringify(this);};
+  Array.prototype.addAll=function(v){this.push(...v);};
+  const nativeSort=Array.prototype.sort;Array.prototype.sort=function(order){return nativeSort.call(this,order===true?undefined:order);};
   function nativeJSON(v){if(Array.isArray(v))return v.map(nativeJSON);if(v!==null&&typeof v==='object'){var sorted={};for(var key of Object.keys(v).sort())sorted[key]=nativeJSON(v[key]);return sorted;}return v;}
   String.prototype.subString=String.prototype.substring;String.prototype.toLong=String.prototype.toDecimal=function(){return Number(this);};String.prototype.toDate=function(){return this.toString();};String.prototype.toJSONList=function(){return JSON.parse(this).map(item=>item!==null&&typeof item==='object'?JSON.stringify(nativeJSON(item)):item);};String.prototype.toMap=function(){return map(JSON.parse(this));};String.prototype.matches=function(r){return new RegExp('^(?:'+r+')$').test(this);};String.prototype.replaceAll=function(a,b){return this.replace(new RegExp(a,'g'),b);};Number.prototype.toLong=function(){return Math.trunc(this);};Number.prototype.text=function(){return '$'+Number(this).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});};
   var writes=0,rollups=0,mails=[],zoho={loginuser:login,adminuser:'test-owner',currentdate:'2026-10-11',appuri:'https://example.invalid/po-test',encryption:{sha256(value){return 'test-proof:'+value;}}};
@@ -116,6 +118,9 @@ const lines=attached.Sheets['PO Lines'];
 assert.deepEqual(['A','B','C','D','E','F','G'].map(column=>lines[column+'1'].v),['Cost Code','Vendor','Description','Qty','UOM','Unit Price','Total']);
 assert.equal(lines.D2.v,2);assert.equal(lines.D2.w,'2');assert.equal(lines.F2.v,10);assert.equal(lines.G2.v,20);
 assert.equal(lines.D3,undefined);assert.equal(lines.F3,undefined);assert.equal(lines.G3.v,35);
+assert.equal(lines.A4.v,'Total');assert.equal(lines.G4.v,55);
+assert.match(packet.message,/Line Items[^]*Total PO Request[^]*\$55\.00[^]*Budget Modifications/);
+assert.doesNotMatch(packet.message,/Previous Approvers/,'first approver has no predecessor');
 assert.equal(lines.C3.v,'=1+1');assert.equal(lines.C3.f,undefined);
 assert.equal(lines.C2.v,"Changed <description> O'Brien scope='literal'");
 assert.equal(attached.Sheets['Purchase Order'].H10.f,'SUM($H$8:$H$9)');

@@ -57,7 +57,22 @@ string sendPurchaseOrderEmail(string purchaseOrderId)
 		activityId = claim.get("id").toLong(); activity = Activity_Log[ID == activityId];
 		if(!validEmailAddress) { activity.Status="Failed"; activity.Error_Detail="The active approver has no valid email address. No email was sent."; return "ERROR: The active approver has no valid email address."; }
 		vendor = ifnull(po.Vendor.Vendor_Name,"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
-		phase = ifnull(po.Budget.Budget_Name,"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+		budgetLabel = ifnull(po.Budget.Budget_Name,"").replaceAll(" +-[ ]+[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}$","");
+		phase = budgetLabel.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+		priorApprovers = "";
+		priorRows = ifnull(bundle.get("rows"),List());
+		for each prior in priorRows
+		{
+			if(prior.get("status") == "Approved" && prior.get("order") < active.get("order"))
+			{
+				priorName = ifnull(prior.get("name"),"").trim();
+				if(priorName == "") { priorName = ifnull(prior.get("email"),""); }
+				priorName = priorName.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+				priorRole = ifnull(prior.get("role"),"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+				priorApprovers = priorApprovers + "<li><strong>" + priorName + "</strong> · " + priorRole + "</li>";
+			}
+		}
+		if(priorApprovers != "") { priorApprovers = "<h3 style='font-size:16px;margin:0 0 6px'>Previous Approvers</h3><ul style='margin:0 0 16px;padding-left:20px'>" + priorApprovers + "</ul>"; }
 		requestDate = "—";
 		neededDate = "—";
 		if(po.Request_Date != null)
@@ -143,7 +158,7 @@ string sendPurchaseOrderEmail(string purchaseOrderId)
 		{
 			lineBody = lineBody + "<p style='font-size:14px;color:#526982'>Showing 10 of " + po.PO_Line_Count + " line items. The attachment includes all lines.</p>";
 		}
-		body = "<div style='background:#eef3fa;padding:20px;font-family:Arial,sans-serif;color:#17385f'><table role='presentation' cellpadding='0' cellspacing='0' style='width:100%;max-width:640px;margin:auto;background:white;border:1px solid #d5e1ee'><tr><td style='background:#17385f;color:white;padding:18px 22px'><div style='font-size:14px'>" + mailTitle + "</div><h2 style='font-size:21px;margin:6px 0'>" + phase + "</h2><div>" + vendor + "</div></td></tr><tr><td style='padding:20px 22px'><div style='font-size:28px;font-weight:bold;color:#08745a'>" + mailAmount + "</div><p style='margin:8px 0 16px'>Your " + role + " approval is requested.</p><table style='width:100%;font-size:14px;line-height:1.7'><tr><td>PO</td><td align='right'>" + mailReference + "</td></tr><tr><td>Request Date / Needed</td><td align='right'>" + requestDate + " / " + neededDate + "</td></tr><tr><td>Line Items</td><td align='right'>" + po.PO_Line_Count + "</td></tr><tr><td>Budget Modifications</td><td align='right'>" + modSummary + "</td></tr></table><p style='margin:20px 0 4px'><a href='" + url + "' style='display:inline-block;padding:12px 18px;background:#2256a6;color:white;text-decoration:none;font-weight:bold'>Review Purchase Order</a></p>" + descriptionBody + lineBody + "<p style='font-size:14px;color:#526982'>" + mailDetails + "</p></td></tr></table></div>";
+		body = "<div style='background:#eef3fa;padding:20px;font-family:Arial,sans-serif;color:#17385f'><table role='presentation' cellpadding='0' cellspacing='0' style='width:100%;max-width:640px;margin:auto;background:white;border:1px solid #d5e1ee'><tr><td style='background:#17385f;color:white;padding:18px 22px'><div style='font-size:14px'>" + mailTitle + "</div><h2 style='font-size:21px;margin:6px 0'>" + phase + "</h2><div>" + vendor + "</div></td></tr><tr><td style='padding:20px 22px'><div style='font-size:28px;font-weight:bold;color:#08745a'>" + mailAmount + "</div><p style='margin:8px 0 16px'>Your " + role + " approval is requested.</p>" + priorApprovers + "<table style='width:100%;font-size:14px;line-height:1.7'><tr><td>PO</td><td align='right'>" + mailReference + "</td></tr><tr><td>Request Date / Needed</td><td align='right'>" + requestDate + " / " + neededDate + "</td></tr><tr><td>Line Items</td><td align='right'>" + po.PO_Line_Count + "</td></tr><tr><th scope='row' align='left'>Total PO Request</th><td align='right'><strong>" + mailAmount + "</strong></td></tr><tr><td>Budget Modifications</td><td align='right'>" + modSummary + "</td></tr></table><p style='margin:20px 0 4px'><a href='" + url + "' style='display:inline-block;padding:12px 18px;background:#2256a6;color:white;text-decoration:none;font-weight:bold'>Review Purchase Order</a></p>" + descriptionBody + lineBody + "<p style='font-size:14px;color:#526982'>" + mailDetails + "</p></td></tr></table></div>";
 		elementBody = "";
 		if(bundle.get("modifications").size() > 0)
 		{
@@ -187,7 +202,34 @@ string sendPurchaseOrderEmail(string purchaseOrderId)
 			elementBody = elementBody + "<th style='padding:5px;border-bottom:1px solid #cbd5e1;text-align:right'>" + heading + "</th>";
 		}
 		elementBody = elementBody + "</tr></thead><tbody>";
+		elementsByCode = Map();
+		costSortKeys = List();
 		for each element in thisapp.poElementExportRows(purchaseOrderId)
+		{
+			costCode = ifnull(element.get("costCode"),"").toString();
+			sortKey = "1:" + costCode;
+			if(costCode.matches("[0-9]+"))
+			{
+				numericCode = costCode.replaceAll("^0+(?=[0-9])","");
+				sortKey = "0:" + numericCode.length().toString().leftPad(6).replaceAll(" ","0") + ":" + numericCode + ":" + costCode;
+			}
+			codeElements = elementsByCode.get(sortKey);
+			if(codeElements == null)
+			{
+				costSortKeys.add(sortKey);
+				codeElements = List();
+			}
+			codeElements.add(element);
+			elementsByCode.put(sortKey,codeElements);
+		}
+		orderedElements = List();
+		if(costSortKeys.size() > 0) { costSortKeys = costSortKeys.sort(true); }
+		for each sortKey in costSortKeys
+		{
+			orderedElements.addAll(elementsByCode.get(sortKey));
+		}
+		previousCode = null;
+		for each element in orderedElements
 		{
 			rowNonzero = false;
 			for each column in {2,3,4,5,6,7,8,9}
@@ -197,23 +239,28 @@ string sendPurchaseOrderEmail(string purchaseOrderId)
 			if(rowNonzero)
 			{
 			costCode = ifnull(element.get("costCode"),"").toString().replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
-			elementBody = elementBody + "<tr><td style='padding:5px;border-bottom:1px solid #e2e8f0'>" + costCode + "</td>";
+			onRequest = ifnull(element.get("values").get(8),0) != 0;
+			rowBorder = if(previousCode != costCode,"2px solid #7891ad","1px solid #e2e8f0");
+			rowBackground = if(onRequest,"#dcfce7","#ffffff");
+			elementBody = elementBody + "<tr bgcolor='" + rowBackground + "'><td style='padding:5px;border-top:" + rowBorder + "'>" + costCode + "</td>";
 			elementIndex = 0;
 			for each value in element.get("values")
 			{
 				display = "—";
 				if(elementIndex < 2) { display = ifnull(value,"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;"); }
 				else if(value != null) { display = value.text("$#,##0.####"); }
-				elementBody = elementBody + "<td style='padding:5px;border-bottom:1px solid #e2e8f0;text-align:right'>" + display + "</td>";
+				if(onRequest && elementIndex == 8) { display = "<strong>" + display + "</strong>"; }
+				elementBody = elementBody + "<td style='padding:5px;border-top:" + rowBorder + ";text-align:" + if(elementIndex < 2,"left","right") + "'>" + display + "</td>";
 				elementIndex = elementIndex + 1;
 			}
 			elementBody = elementBody + "</tr>";
+			previousCode = costCode;
 			}
 		}
 		elementBody = elementBody + "</tbody></table><p style='font-size:14px;color:#64748b'>Final + Approved Mods = Modified Budget; Modified Budget − Existing POs = Available; Available + Current Bud Mod − This PO = Remaining. Unavailable allocations remain —.</p>";
 		body = body + "<div style='max-width:1440px;margin:16px auto;padding:16px;background:#fff;font-family:Arial,sans-serif;color:#17385f'>" + elementBody + "</div>";
-		subjectLine = "Purchase Order Approval · " + ifnull(po.Budget.Budget_Name,"") + " · " + mailAmount;
-		if(po.PO_Original != null) { subjectLine = "Supplemental PO " + po.PO_Original.toString() + " · Supplement " + po.PO_Supplement_Number + " Approval · " + ifnull(po.Budget.Budget_Name,"") + " · " + mailAmount; }
+		subjectLine = "Purchase Order Approval · " + budgetLabel + " · " + mailAmount;
+		if(po.PO_Original != null) { subjectLine = "Supplemental PO " + po.PO_Original.toString() + " · Supplement " + po.PO_Supplement_Number + " Approval · " + budgetLabel + " · " + mailAmount; }
 		if(environmentType == "Development")
 		{
 			subjectLine = "[DEV TEST] " + subjectLine;

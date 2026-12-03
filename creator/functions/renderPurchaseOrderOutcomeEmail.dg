@@ -7,7 +7,7 @@ map renderPurchaseOrderOutcomeEmail(map content)
 		// markup, keeping all cost-code totals well below the native text limit.
 		outcome = content.get("outcome");
 		if(outcome != "Approved" && outcome != "Rejected") { return result; }
-		phase = ifnull(content.get("phaseName"),"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+		phase = ifnull(content.get("phaseName"),"").replaceAll(" +-[ ]+[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}$","").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
 		vendor = ifnull(content.get("vendorName"),"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
 		amount = content.get("amount").toDecimal().text("$#,##0.00");
 		badgeColor = "#087653"; badgeBackground = "#ecf9f2"; confirmation = "All required approvals are complete.";
