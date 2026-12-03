@@ -243,6 +243,7 @@ map poExcelWorkbook(string purchaseOrderId)
 		result.put("content",excelXml);
 		if(po.PO_Approval_State == "Pending")
 		{
+			emailSheet = emailSheet + "<Row ss:Height='20'><Cell ss:MergeAcross='5' ss:StyleID='Header'><Data ss:Type='String'>Total</Data></Cell><Cell ss:StyleID='Total'><Data ss:Type='Number'>" + po.PO_Amount_Exact + "</Data></Cell></Row>";
 			emailSheet = emailSheet + "</Table><WorksheetOptions xmlns='urn:schemas-microsoft-com:office:excel'><FreezePanes/><FrozenNoSplit/><SplitHorizontal>1</SplitHorizontal><TopRowBottomPane>1</TopRowBottomPane><Selected/><PageSetup><Layout x:Orientation='Landscape'/></PageSetup></WorksheetOptions></Worksheet>";
 			result.put("emailSheet",emailSheet);
 		}

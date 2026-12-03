@@ -6,11 +6,16 @@ import {translate} from './lib/deluge-pdf-test-runtime.mjs';
 const runtime=vm.createContext({});
 vm.runInContext(`
 var tables={},thisapp={},mails=[],zoho={loginuser:'owner',adminuser:'owner',currentdate:'2026-11-12'};
-function ifnull(v,f){return v==null?f:v;} function List(){return [];} function Map(){return {};}
+function ifnull(v,f){return v==null?f:v;} function choose(c,a,b){return c?a:b;}
+function List(){return [];} function Map(){return {};}
 function recordValues(...pairs){var r={};for(var i=0;i<pairs.length;i+=2)r[pairs[i]]=pairs[i+1];return r;}
 Object.defineProperties(Object.prototype,{get:{value:function(k){return this[k]??null;}},put:{value:function(k,v){this[k]=v;}}});
 Array.prototype.add=function(v){this.push(v);};Array.prototype.get=function(k){return this[k]??null;};Array.prototype.count=Array.prototype.size=function(){return this.length;};
+Array.prototype.addAll=function(v){this.push(...v);};
+const nativeSort=Array.prototype.sort;Array.prototype.sort=function(order){return nativeSort.call(this,order===true?undefined:order);};
 String.prototype.toLong=String.prototype.toDecimal=function(){return Number(this);};String.prototype.contains=function(v){return this.includes(v);};
+String.prototype.matches=function(pattern){return new RegExp('^(?:'+pattern+')$').test(this);};
+String.prototype.leftPad=function(length){return this.padStart(length,' ');};
 String.prototype.replaceAll=function(p,v){return this.replace(new RegExp(p,'g'),v);};
 Number.prototype.toLong=Number.prototype.toDecimal=function(){return Number(this);};Number.prototype.abs=function(){return Math.abs(this);};Number.prototype.text=function(){return '$'+Number(this).toLocaleString('en-US',{maximumFractionDigits:4});};
 var relations={Budget_Category:'Budget_Category',Budget_Item:'Budget_Item',Budget:'Add_Budget'};
@@ -117,7 +122,7 @@ vm.runInContext(compile('string renderModificationElements(map modRec,string mod
 const poSource=fs.readFileSync('creator/functions/sendPurchaseOrderEmail.dg','utf8');
 const poStart=poSource.indexOf('for each element in thisapp.poElementExportRows(purchaseOrderId)');
 const poEnd=poSource.indexOf('elementBody = elementBody + "</tbody></table>',poStart);
-vm.runInContext(compile('string renderPOElements(string purchaseOrderId) { elementBody=""; '+poSource.slice(poStart,poEnd)+' return elementBody; }'),runtime);
+vm.runInContext(compile('string renderPOElements(string purchaseOrderId) { elementBody=""; '+poSource.slice(poSource.lastIndexOf('elementsByCode = Map();',poStart),poEnd).replace(/\.length\(\)/g,'.length')+' return elementBody; }'),runtime);
 vm.runInContext('var fixtureRows=[];thisapp.budgetElementExportRows=function(){return fixtureRows;};thisapp.poElementExportRows=function(){return fixtureRows;};',runtime);
 function fixtures(rows){runtime.fixtureRows=rows;vm.runInContext('fixtureRows=JSON.parse(JSON.stringify(fixtureRows));',runtime);}
 const modification={Budget_Item:{ID:1},Status:'Submitted',Labor_Budget:0,Materials_Budget:0,Equipment_Budget:0,Subcontractor_Budget:0,Other_Budget:0};
@@ -130,6 +135,13 @@ html=runtime.renderModificationElements({...modification,Labor_Budget:0.0001},'D
 assert.match(html,/\$-0.0001/);assert.match(html,/\$-2/);assert.doesNotMatch(html,/Zero Materials/);assert.ok(html.indexOf('(1) Labor')<html.indexOf('(5) Other'));
 fixtures([{costCode:'100',values:['Zero Item','Zero Element',0,0,0,0,0,0,0,0]},{costCode:'200',values:['Blank Item','Blank Element',null,null,null,null,null,null,null,null]},{costCode:'300',values:['Credit Item','(3) Equipment',0,0,0,0,0,0,-0.0001,0]}]);
 html=runtime.renderPOElements('1');assert.doesNotMatch(html,/Zero Item|Blank Item/);assert.match(html,/Credit Item/);assert.match(html,/\$-0.0001/);
+fixtures([{costCode:'1000',values:['Later Code','Labor',100,0,100,0,100,0,25,75]},
+ {costCode:'90',values:['Earlier Code','Materials',100,0,100,0,100,0,0,100]},
+ {costCode:'90',values:['Earlier Code','Equipment',100,0,100,0,100,0,5,95]}]);
+html=runtime.renderPOElements('1');
+assert.ok(html.indexOf('Earlier Code')<html.indexOf('Later Code'),'codes sort numerically');
+assert.equal((html.match(/bgcolor='#dcfce7'/g)||[]).length,2,'only requested elements are highlighted');
+assert.match(html,/2px solid #7891ad/);
 
 if(process.argv[2])fs.writeFileSync(process.argv[2],original);
 console.log('PASS Construction email: real Deluge bodies, native lookup shapes, scope, totals, signed credits, nonzero-only items/categories/elements, 1–5 order, unavailable allocations, recipient parity, escaping, Development/PO isolation, and delivery stamp. No live mail sent.');

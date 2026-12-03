@@ -75,7 +75,8 @@ string sendApprovalEmail(int budgetId, int approvalId)
 	nextApprovalRec = null;
 	previousSortOrder = -1;
 	nextSortOrder = 999999;
-	trackApprovalRows = Budget_Approvals[Budget == vBudgetId && Type1 == approvalType];
+	trackApprovalRows = Budget_Approvals[Budget == vBudgetId && Type1 == approvalType] sort by Sort_Order;
+	priorApprovers = "";
 	for each  trackRow in trackApprovalRows
 	{
 		trackSortOrder = ifnull(trackRow.Sort_Order,0).toLong();
@@ -83,6 +84,12 @@ string sendApprovalEmail(int budgetId, int approvalId)
 		{
 			previousApprovalRec = trackRow;
 			previousSortOrder = trackSortOrder;
+		}
+		if(trackSortOrder < approvalSortOrder && trackRow.Status == "Approved")
+		{
+			priorName = ifnull(trackRow.Approver,"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+			priorRole = ifnull(trackRow.Title,"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+			priorApprovers = priorApprovers + "<li><strong>" + priorName + "</strong> · " + priorRole + "</li>";
 		}
 		if(trackSortOrder > approvalSortOrder && trackSortOrder < nextSortOrder)
 		{
@@ -151,7 +158,7 @@ string sendApprovalEmail(int budgetId, int approvalId)
 	// Verified sender for all approval emails.
 	fromAddress = "Notifications@wbdevelopment.com";
 	// Build budget display info.
-	budgetName = ifnull(budgetRec.Budget_Name,"Budget Review");
+	budgetName = ifnull(budgetRec.Budget_Name,"Budget Review").replaceAll(" +-[ ]+[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}$","");
 	projectName = ifnull(budgetRec.Project,"");
 	phaseName = ifnull(budgetRec.Phase,"");
 	subdivisionCode = ifnull(budgetRec.Subdivision_Code,"");
@@ -195,6 +202,7 @@ string sendApprovalEmail(int budgetId, int approvalId)
 	emailBody = emailBody + "<div style='font-family:Arial,sans-serif;color:#0f172a;line-height:1.5;'>";
 	emailBody = emailBody + "<h2 style='margin:0 0 8px 0;color:#0f2744;'>Budget Approval Needed</h2>";
 	emailBody = emailBody + "<p style='margin:0 0 16px 0;'>A <b>" + approvalType + "</b> budget approval is ready for your review as <b>" + approvalRole + "</b>.</p>";
+	if(priorApprovers != "") { emailBody = emailBody + "<h3 style='font-size:16px;margin:0 0 6px'>Previous Approvers</h3><ul style='margin:0 0 16px;padding-left:20px'>" + priorApprovers + "</ul>"; }
 	if(approvalType == "Construction" || approvalType == "Development")
 	{
 		emailBody = emailBody + "<p style='margin:0 0 16px'><a href='" + approvalUrl + "' style='display:inline-block;background:#1e40af;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:10px 16px;border-radius:8px;'>Open Approval Page</a></p>";

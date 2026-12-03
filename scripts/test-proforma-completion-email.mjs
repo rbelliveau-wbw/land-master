@@ -81,6 +81,7 @@ assert.equal(rt.context.parent.Status, 'Pending Approval');
 assert.equal(rt.context.mails.length, 1);
 assert.equal(rt.context.mails[0].to, 'person4@example.com');
 assert.match(rt.context.mails[0].message, /action1=Approve/);
+assert.match(rt.context.mails[0].message, /Previous Approvers[^]*person1@example.com[^]*Role &lt;1&gt;[^]*person3@example.com[^]*Role &lt;3&gt;/);
 assert.doesNotMatch(rt.context.mails[0].subject, /fully approved/);
 assert.doesNotMatch(rt.context.mails[0].message, /Pro Forma Owners/);
 
