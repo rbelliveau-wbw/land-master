@@ -63,7 +63,7 @@ r.c.zoho.loginuser='normal-cfo';decision={...decision,approvalId:result.snapshot
 
 for(const [amount,deltas,type,net] of [['34000.00',['-5000.00','-9000.00','-20000.00','34000.00','0.00'],'Increase',0],['35000.00',['-5000.00','-9000.00','-20000.00','35000.00','0.00'],'Increase',1000]]){r=runtime();result=r.call(payload({amount,deltas}));assert.equal(result.success,true,JSON.stringify(result));mod=r.tables().Budget_Modification[0];assert.equal(mod.Modification_Type,type);assert.equal(mod.Amount,net);assert.equal(result.snapshot.approvalBundle.rows.length,2,'Zero-net gross changes retain the additional approver');}
 r=runtime({createOnly:true});assert.equal(r.call(payload()).success,true,'Existing Create Purchase Orders permission covers its combined modification');
-r=runtime();r.c.tables.User_Access.find(user=>user.ID===12).Edit_All_Budgets=false;r.c.tables.User_Access.find(user=>user.ID===12).Create_Purchase_Orders=false;const deniedBefore=r.tables();result=r.call(payload());assert.equal(result.writeState,'not-started');assert.match(result.error,/permission/);assertNoBusinessWrites(r,deniedBefore);
+r=runtime();r.c.tables.User_Access.find(user=>user.ID===12).Edit_All_Budgets=false;r.c.tables.User_Access.find(user=>user.ID===12).Create_Purchase_Orders=false;const deniedBefore=r.tables();result=r.call(payload());assert.equal(result.writeState,'not-started');assert.match(result.error,/permission/i);assertNoBusinessWrites(r,deniedBefore);
 r=runtime();const capabilityWrites=r.c.writes;const capability=r.call({action:'Capabilities',budgetId:'61',userAccessId:'12'});assert.equal(capability.reallocationContract,'po-reallocation-v1');assert.equal(r.c.writes,capabilityWrites);
 
 // Multiple cost codes still share the PO's single captured approval round.
