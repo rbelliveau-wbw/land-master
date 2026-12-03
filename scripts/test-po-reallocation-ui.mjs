@@ -25,7 +25,7 @@ function fixture(){
   c.progress=false;c.visualBusy=false;c.current=()=>true;c.generation=1;c.previewGeneration=0;c.previewTimer=null;c.deleteReview=false;
   c.error=message=>errors.push(message);c.uid=()=> 'reallocation-ui-fixture-token';c.lineCode=()=> 'C_EP01-3240-4';c.mountProgress=()=>{};c.controller={begin:async payload=>sends.push(clone(payload))};
   c.money=value=>'$'+value;c.card={querySelector:()=>({innerHTML:''})};c.patchApprovers=()=>{};
-  for(const name of ['canAmend','canCompose','readOnly','totals','allocationRows','save'])vm.runInContext(helper(name),c);
+  for(const name of ['canAmend','canCompose','canSubmitSavedDraft','readOnly','totals','allocationRows','save'])vm.runInContext(helper(name),c);
   vm.runInContext(source.slice(source.indexOf('  function dateValid('),source.indexOf('  // Give')),c);
   const ui=c.LMPOReallocationUI.create({host,model:()=>c.model,locked:()=>c.readOnly()||c.model.status==='Submitted'&&c.model.approvalState==='Pending',busy:()=>busy,hidden:()=>false,items:()=>[{id:ITEM,code:'C_EP01-3240',name:'Curb & Gutter'}],money:c.money,error:c.error,changed:plan=>{c.model.reallocationPlan=plan;changes.push(clone(plan));}});c.reallocationUI=ui;
   return {c,ui,host,sends,errors,changes,timers,setCreation:value=>creation=value,setEditor:value=>editor=value,setBusy:value=>busy=value};
