@@ -25,6 +25,18 @@ vm.runInContext(source.slice(source.indexOf('    function picker('),source.index
 vm.runInContext(source.slice(source.indexOf('    function canDelete()'),source.indexOf('    function picker(')),ctx);
 vm.runInContext(source.slice(source.indexOf('    function render()'),source.indexOf('    function bundleHtml()')),ctx);ctx.render();
 assert.doesNotMatch(nodes.get('.po-body').innerHTML,/\d+ \/ 250/);assert.match(nodes.get('.po-body').innerHTML,/<span>Item name<\/span>/);assert.match(nodes.get('.po-body').innerHTML,/<span>ELEM<\/span>/);assert.equal((nodes.get('.po-body').innerHTML.match(/aria-label="Item name">Survey &amp; inspection/g)||[]).length,2);ctx.model.lines[0].description='Changed PO description';ctx.render();assert.match(nodes.get('.po-body').innerHTML,/Changed PO description/);assert.equal((nodes.get('.po-body').innerHTML.match(/aria-label="Item name">Survey &amp; inspection/g)||[]).length,2);
+const ledgerSelector='.po-ledger-scroll';
+const body=nodes.get('.po-body');
+let markup=body.innerHTML;
+nodes.set(ledgerSelector,{scrollTop:665,scrollLeft:120});
+Object.defineProperty(body,'innerHTML',{
+  configurable:true,
+  get:()=>markup,
+  set(html){markup=html;nodes.set(ledgerSelector,{scrollTop:0,scrollLeft:0});}
+});
+ctx.render();
+assert.deepEqual(nodes.get(ledgerSelector),{scrollTop:665,scrollLeft:120},'recreated ledger retains both scroll coordinates');
+Object.defineProperty(body,'innerHTML',{value:markup,writable:true,configurable:true});
 console.log('PO entry: calculated save amount, exact cents, ELEM, compact ledger and fixed item names after description edits passed.');
 
 // The actual saved-PO renderer has no draft fields or fabricated totals while waiting.
@@ -155,10 +167,38 @@ for(const [name,value] of [['quantity','1,234.500000'],['unitPrice','1,000.01'],
 
 // Exercise the real picker handler, including selecting another Budget Item
 // after custom text was entered. The separate Item Name remains derived.
-const selection=vm.createContext({vendorDialog:null,deleteReview:false,popover:null,progress:false,visualBusy:false,current:()=>true,readOnly:()=>false,closePopover(){},render(){}});
+const focusedPickers=[];
+let pickerRenders=0, nextLine=0;
+const selection=vm.createContext({
+  vendorDialog:null,deleteReview:false,popover:null,progress:false,visualBusy:false,current:()=>true,readOnly:()=>false,
+  CSS:{escape:value=>value},uid:()=>String(++nextLine),
+  render(){pickerRenders++;},
+  card:{querySelector:selector=>({focus:options=>focusedPickers.push({selector,preventScroll:options.preventScroll,render:pickerRenders})})}
+});
 selection.model={department:'Development',lines:[{key:'blank',budgetItemId:'',description:'',costElement:''},{key:'custom',budgetItemId:'2001',description:'User-entered scope',costElement:'4'}]};
 selection.itemRows=()=>[{id:'2002',department:'Development'}];
 vm.runInContext(source.slice(source.indexOf('    function click(event)'),source.indexOf('    async function open(')),selection);
-for(const key of ['blank','custom']){const target={dataset:{poPick:'budgetItemId',key,value:'2002'},hasAttribute:()=>false};selection.click({target:{closest:selector=>selector==='button,input[data-po-date]'?target:null}});}
+function clickLedgerButton(dataset,attribute){
+  const target={dataset,hasAttribute:name=>name===attribute};
+  selection.click({target:{closest:selector=>selector==='button,input[data-po-date]'?target:null}});
+}
+for(const key of ['blank','custom'])clickLedgerButton({poPick:'budgetItemId',key,value:'2002'});
 assert.equal(selection.model.lines[0].description,'');assert.equal(selection.model.lines[0].costElement,'');assert.equal(selection.model.lines[1].description,'User-entered scope');assert.equal(selection.model.lines[1].costElement,'4');
+clickLedgerButton({poPick:'uom',key:'custom',value:'EA'});
+clickLedgerButton({poPick:'costElement',key:'custom',value:'2'});
+assert.equal(selection.model.lines[1].uom,'EA');
+assert.equal(selection.model.lines[1].costElement,'2');
+assert.deepEqual(focusedPickers.slice(-2),[
+  {selector:'[data-po-picker="uom"][data-key="custom"]',preventScroll:true,render:3},
+  {selector:'[data-po-picker="costElement"][data-key="custom"]',preventScroll:true,render:4}
+]);
+vm.runInContext(source.slice(source.indexOf('    function lineNew()'),source.indexOf('    function render()')),selection);
+for(const count of [1,10]){
+  const startingCount=selection.model.lines.length;
+  Object.assign(selection.model.lines.at(-1),{budgetItemId:'2002',uom:'EA'});
+  clickLedgerButton({poAdd:String(count)},'data-po-add');
+  const added=selection.model.lines.slice(startingCount);
+  assert.equal(added.length,count);
+  assert.ok(added.every(row=>row.budgetItemId===''&&row.costCode===undefined&&row.uom==='EA'));
+}
 console.log('PO explicit entry: blank element guards, preserved saved selections, no picker Description autofill, exact grouped render/blur/paste, raw focus/caret and malformed-group rejection passed.');

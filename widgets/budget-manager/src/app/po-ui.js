@@ -83,6 +83,8 @@
     function lineNew(){return {key:uid(),budgetItemId:'',description:'',uom:'',costElement:'',pricingMode:'Calculated',quantity:null,unitPrice:null,finalAmount:null};}
     function render(){
       if(!overlay||progress||deleteReview)return;
+      var oldLedger=card.querySelector('.po-ledger-scroll');
+      var ledgerScroll=oldLedger&&{top:oldLedger.scrollTop,left:oldLedger.scrollLeft};
       if(options.detachAttachments)options.detachAttachments(card);
       setDeleteReview(false);
       if(root.LMPOProgress)root.LMPOProgress.clear({card:card,overlay:overlay});
@@ -135,6 +137,11 @@
         approvers.innerHTML=model.approvalBundle?bundleHtml():'<section class="po-approver-preview" aria-labelledby="po-preview-title"><header><h2 id="po-preview-title">Approvers</h2><span data-po-preview-caption></span></header><div data-po-preview-body></div></section>';
         options.attachments({root:card,details:card.querySelector('.po-body'),footer:card.querySelector('footer'),model:model,kind:'payment',id:model.id||'',title:'Purchase Order',current:current,close:close,extraTabs:[{key:'approvers',label:'Approvers',element:approvers,count:approverCount}]});
         patchContext();
+      }
+      if(ledgerScroll){
+        var ledger=card.querySelector('.po-ledger-scroll');
+        ledger.scrollTop=ledgerScroll.top;
+        ledger.scrollLeft=ledgerScroll.left;
       }
     }
     function supplementHtml(){
@@ -431,7 +438,7 @@
       if(target.dataset.poDate){event.stopPropagation();openDate(target);return;}
       if(model.originalPoId&&(['vendorId','department'].includes(target.dataset.poPicker)||['vendorId','department'].includes(target.dataset.poPick)||target.hasAttribute('data-po-new-vendor')))return;
       if(target.dataset.poPicker){if(target.dataset.poPicker==='vendorId'&&model.vendorRefresh){refreshVendors().then(function(ready){if(ready&&target.isConnected&&!progress)openPopover(target);}).catch(function(e){if(current())error(e.message);});return;}openPopover(target);return;}
-      if(target.hasAttribute('data-po-add')){var count=Math.min(Number(target.dataset.poAdd)||1,250-model.lines.length),last=model.lines[model.lines.length-1];for(var add=0;add<count;add++){var next=lineNew();if(last){next.budgetItemId=last.budgetItemId;next.uom=last.uom;}model.lines.push(next);}render();return;}
+      if(target.hasAttribute('data-po-add')){var count=Math.min(Number(target.dataset.poAdd)||1,250-model.lines.length),last=model.lines[model.lines.length-1];for(var add=0;add<count;add++){var next=lineNew();if(last)next.uom=last.uom;model.lines.push(next);}render();return;}
       if(target.dataset.poDuplicate){if(model.lines.length>=250){error('A PO can have at most 250 lines.');return;}var index=model.lines.findIndex(function(line){return line.key===target.dataset.poDuplicate;});if(index<0)return;var copy=root.LMPO.duplicate(model.lines[index],uid());model.lines.splice(index+1,0,copy);render();var input=card.querySelector('[data-line="'+copy.key+'"] [data-po-field=description]');input.focus();input.select();return;}
       if(target.dataset.poRemove){model.lines=model.lines.filter(function(line){return line.key!==target.dataset.poRemove;});render();return;}
       if(target.dataset.poCalculated){var at=model.lines.findIndex(function(l){return l.key===target.dataset.poCalculated;});model.lines[at]=root.LMPO.calculated(model.lines[at]);render();return;}
@@ -441,7 +448,18 @@
         model.department=next;model.error='';closePopover();render();return;
       }
       if(target.dataset.poPick==='budgetItemId'&&!itemRows(true).some(function(item){return item.id===target.dataset.value;})){closePopover();error('Choose an eligible item for the selected PO type.');return;}
-      if(target.dataset.poPick){var line=model.lines.find(function(l){return l.key===target.dataset.key;});(line||model)[target.dataset.poPick]=target.dataset.value;if(target.dataset.poPick==='vendorId')model.vendorName=target.textContent;closePopover();render();return;}
+      if(target.dataset.poPick){
+        var fieldName=target.dataset.poPick;
+        var line=model.lines.find(function(row){return row.key===target.dataset.key;});
+        (line||model)[fieldName]=target.dataset.value;
+        if(fieldName==='vendorId')model.vendorName=target.textContent;
+        render();
+        if(line){
+          var linePicker=card.querySelector('[data-po-picker="'+CSS.escape(fieldName)+'"][data-key="'+CSS.escape(line.key)+'"]');
+          if(linePicker)linePicker.focus({preventScroll:true});
+        }
+        return;
+      }
 
     }
     async function open(budget,source,purchaseOrderId,intent,deleteContext){if(overlay)return;intent=intent||(purchaseOrderId?'view':'edit');trigger=source||document.activeElement;generation++;var pending=unresolved[String(budget.ID)];
