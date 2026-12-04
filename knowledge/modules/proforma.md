@@ -1510,3 +1510,19 @@ adjacent metadata size, with assigned names and actual route statuses. Long
 identities and routes continue in the packet. Fully approved packets are already
 emailed to every distinct approver, including the final approver. See
 [implementation, verification and rollback](../../docs/proforma-approved-by-2026-11-13.md).
+
+
+### PDF Export Before Approvals (1.80.166)
+
+The Pro Forma PDF can be generated before the first approval row exists. The
+packet uses the existing saved route when present and displays **No Approvals Yet**
+when neither an approval ID nor a saved route is available. A supplied approval
+ID must still belong to that Pro Forma. The PDF and Word downloads do not enter
+save recovery, so an export error leaves Approvals and subsequent record actions
+available. Diagnostic email delivery has its own request and cannot retain a
+record operation. No forms, fields, permissions, or API names change.
+
+Publish the updated Creator functions `PF_Build_Proforma_Approval_PDF` and
+`Get_Proforma_Approval_PDF` together to Stage and Production. The hosted widget
+uses the existing export API. Roll back by promoting widget 1.80.165 and
+restoring the two previous function bodies if a Creator rollback is needed.

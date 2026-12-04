@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {harness,ID,held,drain,source} from './fixtures/proforma-sdk-v2-harness.mjs';
 
-const testSource=(process.argv[2]?fs.readFileSync(process.argv[2],'utf8'):source).replace('window.__PFW_TEST__={','window.__PFW_TEST__={showView:showView,openExportModal:openExportModal,exportProformaXlsx:exportProformaXlsx,setDownload:function(fn){triggerBlobDownload=fn;},');
+const testSource=(process.argv[2]?fs.readFileSync(process.argv[2],'utf8'):source).replace('window.__PFW_TEST__={','window.__PFW_TEST__={showView:showView,openExportModal:openExportModal,exportProformaXlsx:exportProformaXlsx,downloadProformaApprovalPdf:downloadProformaApprovalPdf,invokeErrorReportDirect:invokeErrorReportDirect,setDownload:function(fn){triggerBlobDownload=fn;},');
 const xlsxContext=vm.createContext({});
 vm.runInContext(fs.readFileSync('widgets/land-master/src/app/vendor/xlsx.full.min.js','utf8'),xlsxContext);
 const X=xlsxContext.XLSX;
@@ -79,5 +79,37 @@ for(const view of ['vList','vDash','vEdit']){
   let actions=0;const pending=h.widget.pfReferenceAction(()=>{actions++;});await drain();
   h.widget.S.navigationGeneration++;h.widget.showView('vApprovals');h.node('statusTxt').textContent='Ready';gate.resolve();
   assert.equal(await pending,false);visible(h,'vApprovals');assert.equal(actions,0,'superseded action cannot navigate or export');
+}
+{
+  const failure={code:3000,result:JSON.stringify({success:false,error:'No approval rows exist for this Pro Forma yet.'})};
+  const pdfText='%PDF-1.4\\n';
+  const diagnostics=held();
+  let exportResponse=failure;
+  const h=await setup({env:'PRODUCTION',invoke:async config=>{
+    if(config.api_name==='Get_Proforma_Approval_PDF1')return exportResponse;
+    if(config.api_name==='Report_Proforma_Widget_Error')return diagnostics.promise;
+  }});
+  await h.widget.openDashboard(ID);
+  await h.widget.downloadProformaApprovalPdf(ID);
+  assert.equal(h.downloads.length,0);
+  const readCalls=()=>h.calls.filter(call=>call.config.api_name==='Get_Proforma_Approval_PDF1');
+  assert.equal(readCalls().length,1,'a business failure does not retry against another API');
+  assert.deepEqual(JSON.parse(readCalls()[0].config.payload.payload),{proformaId:ID,approvalId:''});
+  const report=h.widget.invokeErrorReportDirect({errorCount:1});
+  await drain();
+  await h.widget.openEdit(ID,'approvals');
+  visible(h,'vEdit');
+  assert.equal(h.widget.S.ed.pane,'approvals');
+  assert.equal(h.widget.S.ed.model.ID,ID);
+  assert.equal(h.widget.S.approvals.length,0);
+  diagnostics.resolve({code:3000,result:JSON.stringify({success:false,error:'Fixture mail unavailable'})});
+  await assert.rejects(report,/Fixture mail unavailable/);
+  assert.equal(h.calls.filter(call=>call.config.api_name==='Report_Proforma_Widget_Error').length,1);
+  exportResponse={code:3000,result:JSON.stringify({success:true,pdfText})};
+  await h.widget.downloadProformaApprovalPdf(ID);
+  assert.equal(h.downloads.length,1);
+  assert.match(h.downloads[0].name,/Fixture_Pro_Forma_0_Proforma_Packet_.*[.]pdf$/);
+  assert.equal(await h.downloads[0].blob.text(),pdfText);
+  assert.equal(h.writes.length,0);
 }
 console.log('PASS PF export loading: cold/warm XLSX, unchanged mounted report/search/scroll/draft/status, dialog-only loading, failed-reference/workbook retry, no header refresh or writes.');

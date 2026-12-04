@@ -62,12 +62,6 @@ string Get_Proforma_Approval_PDF(string payload)
 				}
 			}
 		}
-		if(approvalId == "")
-		{
-			resp.put("success",false);
-			resp.put("error","No approval rows exist for this Pro Forma yet.");
-			return resp.toString();
-		}
 		packet = thisapp.PF_Build_Proforma_Approval_PDF(pfId,approvalId);
 		if(ifnull(packet.get("success"),false) != true)
 		{

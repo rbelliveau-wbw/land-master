@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {packetRuntime} from './lib/deluge-pdf-test-runtime.mjs';
+import {packetRuntime,translate} from './lib/deluge-pdf-test-runtime.mjs';
 
 const fixture={
   Add_Pro_Forma:[{ID:1,Name:'Ed Poe Duplexes',Status:'Approved',Owner:[{ID:10}],Lots:42,Total_Acres:24.31,Land_Cost:500008,Total_Income:2898000,Total_Expenses:1415658,Net_Profit:1482342}],
@@ -36,5 +36,31 @@ assert.ok(full.r.draws.some(x=>x.text.includes('avery.long.approver.address.7@ex
 const header=full.r.draws.filter(x=>x.x>=244&&x.x<=350&&x.y>=682&&x.y<=748&&x.size===8.4);
 assert.equal(header.filter(x=>x.text.endsWith('...')).length,6);
 assert.ok(header.every(x=>x.y>=688.5));
-console.log('Approved By: two columns, metadata size, names, actual status, route scope and overflow passed.');
+const endpoint=translate(fs.readFileSync('creator/functions/Get_Proforma_Approval_PDF.dg','utf8'));
+function exportPdf(data,proformaId,approvalId){
+  const runtime=packetRuntime(process.cwd(),data);
+  runtime.run("String.prototype.toMap=function(){const parsed=JSON.parse(this);return Object.assign(Map(),parsed);};" +
+    "const nativeMap=Map;Map=function(){return Object.assign(nativeMap(),{toString(){return JSON.stringify(this);}});};");
+  runtime.run(endpoint.js);
+  const payload=JSON.stringify({proformaId,approvalId});
+  return {runtime, response:JSON.parse(runtime.run('Get_Proforma_Approval_PDF('+JSON.stringify(payload)+')'))};
+}
+const draft=structuredClone(fixture);
+draft.Add_Pro_Forma[0].Status='Draft';
+draft.Budget_Approvals=draft.Budget_Approvals.filter(row=>row.Proforma!==1);
+const noApprovals=exportPdf(draft,'1','');
+assert.equal(noApprovals.response.success,true,noApprovals.response.error);
+assert.match(noApprovals.response.pdfText,/^%PDF-/);
+assert.ok(noApprovals.runtime.draws.some(row=>row.text==='No Approvals Yet'));
+assert.ok(noApprovals.runtime.draws.some(row=>row.text==='No Approvers Assigned'));
+assert.ok(!noApprovals.runtime.draws.some(row=>row.text.includes('WRONG ROUTE')));
+const routed=exportPdf(pending,'1','');
+assert.equal(routed.response.success,true,routed.response.error);
+assert.ok(routed.runtime.draws.some(row=>row.x===1092&&row.y===714&&row.text==='VP'));
+for(const [proformaId,approvalId] of [['1','99'],['1','100'],['999',''],['','']]){
+  const {response}=exportPdf(draft,proformaId,approvalId);
+  assert.equal(response.success,false);
+  assert.equal(response.pdfText,undefined);
+}
+console.log('Approved By and PDF export: draft without rows, existing route, invalid parent/approval, and scoped approval header passed.');
 if(process.env.PF_APPROVAL_PREVIEW)fs.writeFileSync(process.env.PF_APPROVAL_PREVIEW,result.pdfText,'binary');
