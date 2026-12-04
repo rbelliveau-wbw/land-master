@@ -113,6 +113,7 @@ console.log('Pro Forma Settings routing: safe read-only capability, exact confir
 
 // Transport exceptions retain the native business-rule message for route display.
 const transport=vm.createContext({S:{liveSDK:true},CFG:{customApis:{startProformaApproval:'Start_Proforma_Approval_Chain'}},auditLog(){},responseBad:()=>false});
+transport.CFG.approvalPdfApiCandidates=['Get_Proforma_Approval_PDF','Get_Proforma_Approval_PDF1'];
 vm.runInContext([fn('parseApprovalApiResult'),fn('invokeProformaApprovalApi'),fn('pfReadOnlyInvoke')].join('\n'),transport);
 for(const raw of [{code:3000,result:JSON.stringify({success:false,message:'Native route reason'})},{code:3000,details:{output:JSON.stringify({success:false,message:'Native route reason'})}}]){
  transport.sdkInvoke=()=>Promise.reject(Object.assign(new Error('Custom API returned an explicit failure.'),{raw}));

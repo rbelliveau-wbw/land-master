@@ -5,27 +5,32 @@ map PF_Build_Proforma_Approval_PDF(string proformaId, string approvalId)
 	{
 		proformaIdText = ifnull(proformaId,"").toString().trim();
 		approvalIdText = ifnull(approvalId,"").toString().trim();
-		if(proformaIdText == "" || approvalIdText == "")
+		if(proformaIdText == "")
 		{
 			result.put("success",false);
-			result.put("message","Pro Forma ID and approval ID are required while building the PDF.");
+			result.put("message","Pro Forma ID is required.");
 			return result;
 		}
 		proformaIdLong = proformaIdText.toLong();
-		approvalIdLong = approvalIdText.toLong();
 		pf = Add_Pro_Forma[ID == proformaIdLong];
-		approvalRow = Budget_Approvals[ID == approvalIdLong];
-		if(pf.ID == null || approvalRow.ID == null)
+		if(pf.ID == null)
 		{
 			result.put("success",false);
-			result.put("message","Pro Forma or approval record not found while building the PDF.");
+			result.put("message","Pro Forma not found.");
 			return result;
 		}
-		if(approvalRow.Proforma == null || approvalRow.Proforma.toString() != proformaIdLong.toString())
+		packetStepLabel = "No Approvals Yet";
+		if(approvalIdText != "")
 		{
-			result.put("success",false);
-			result.put("message","The approval record is not connected to the supplied Pro Forma.");
-			return result;
+			approvalIdLong = approvalIdText.toLong();
+			approvalRow = Budget_Approvals[ID == approvalIdLong && Proforma == proformaIdLong];
+			if(approvalRow.ID == null)
+			{
+				result.put("success",false);
+				result.put("message","The approval record is not connected to the supplied Pro Forma.");
+				return result;
+			}
+			packetStepLabel = ifnull(approvalRow.Title,"Approver").toString();
 		}
 		/*
 		* Parentheses ensure Additional Cost and cash snapshot filters
@@ -427,8 +432,7 @@ map PF_Build_Proforma_Approval_PDF(string proformaId, string approvalId)
 		page = page + thisapp.PF_PDF_Rect(1070,682,126,82,deepNavy,"",0);
 		page = page + thisapp.PF_PDF_Rect(1082,704,102,42,"0.09 0.25 0.44","0.20 0.42 0.68",0.5);
 		page = page + thisapp.PF_PDF_Text(1092,732,5.5,"bold","0.70 0.81 0.93","CURRENT STEP");
-		packetStepLabel = ifnull(approvalRow.Title,"Approver").toString();
-		if(statusValue == "Approved")
+		if(statusValue == "Approved" && approvalIdText != "")
 		{
 			packetStepLabel = "Fully Approved";
 		}
