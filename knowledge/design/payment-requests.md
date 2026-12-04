@@ -59,6 +59,13 @@ fixed eight-pixel label/chevron gap. See the [API repair](../../docs/budget-requ
 
 Repository-wide rule for applicable surfaces; see [scope and exceptions](README.md).
 
+## Purchase Order Line Entry
+
+Keep the editable ledger at the same scroll position when a line picker
+changes. Return focus to that picker so keyboard entry resumes on the
+same line. Add Line and + 10 Lines start with an empty Cost Code / Budget
+Item. Use Duplicate Line when the whole prior line should carry forward.
+
 ## Live PO Reallocation Projection
 
 Editing the Reallocation pane updates the PO context, Approvers net Bud Mod and
