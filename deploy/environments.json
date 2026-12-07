@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-04T16:08:21.795Z",
+  "generated_at": "2026-12-07T19:31:58.971Z",
   "note": "Creator registrations retain stable Production URLs. Migrated widget loaders select frontend assets using the authenticated Creator initialization environment; Custom API routing also follows that environment.",
   "environments": {
     "development": {
-      "proforma-manager": "1.80.166",
+      "proforma-manager": "1.80.167",
       "budget-manager": "122.29.163",
       "land-master": "8.17.33",
       "contract-management": "1.62.68",
@@ -28,7 +28,7 @@
       "settings-manager": "1.6.8"
     },
     "production": {
-      "proforma-manager": "1.80.166",
+      "proforma-manager": "1.80.167",
       "budget-manager": "122.29.163",
       "land-master": "8.17.33",
       "contract-management": "1.62.68",

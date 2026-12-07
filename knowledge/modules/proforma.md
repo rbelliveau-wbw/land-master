@@ -1526,3 +1526,7 @@ Publish the updated Creator functions `PF_Build_Proforma_Approval_PDF` and
 `Get_Proforma_Approval_PDF` together to Stage and Production. The hosted widget
 uses the existing export API. Roll back by promoting widget 1.80.165 and
 restoring the two previous function bodies if a Creator rollback is needed.
+
+## Past Project Start Date
+
+Saving an editable Pro Forma with a Project Start before the current month opens a warning before any Creator write. The current month follows the same local calendar used by the editor. Dismiss keeps the draft and current tab. Save With This Date acknowledges the shown month for that save attempt. Edit Start Date opens Project Schedule and focuses Project Start. The widget compares whole months because the schedule starts on the first of the month. The existing Estimated Purchase Date field and native save path carry the chosen date.
