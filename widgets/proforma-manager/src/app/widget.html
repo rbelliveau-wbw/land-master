@@ -8,27 +8,27 @@
 <script src="runtime-context.js"></script>
 <script src="creator-data.js"></script>
 <script src="pf-controller.js"></script>
-<script src="pf-save-verification.js?v=1.80.166"></script>
-<script src="pf-save-audit.js?v=1.80.166"></script>
-<script src="pf-input-rules.js?v=1.80.166"></script>
-<script src="pf-input-validation.js?v=1.80.166"></script>
-<script src="pf-progress.js?v=1.80.166"></script>
+<script src="pf-save-verification.js?v=1.80.167"></script>
+<script src="pf-save-audit.js?v=1.80.167"></script>
+<script src="pf-input-rules.js?v=1.80.167"></script>
+<script src="pf-input-validation.js?v=1.80.167"></script>
+<script src="pf-progress.js?v=1.80.167"></script>
 <script src="phase-sales-engine.js"></script>
 <script src="phase-month-picker.js"></script>
-<script src="location-pickers.js?v=1.80.166" defer></script>
-<link rel="stylesheet" href="location-pickers.css?v=1.80.166">
-<link rel="stylesheet" href="interaction-motion.css?v=1.80.166">
-<script src="interaction-motion.js?v=1.80.166"></script>
-<script src="interaction-surfaces.js?v=1.80.166"></script>
-<script src="number-edit-commit.js?v=1.80.166"></script>
-<script src="number-transitions.js?v=1.80.166"></script>
-<script src="number-views.js?v=1.80.166"></script>
-<link rel="stylesheet" href="number-transitions.css?v=1.80.166">
+<script src="location-pickers.js?v=1.80.167" defer></script>
+<link rel="stylesheet" href="location-pickers.css?v=1.80.167">
+<link rel="stylesheet" href="interaction-motion.css?v=1.80.167">
+<script src="interaction-motion.js?v=1.80.167"></script>
+<script src="interaction-surfaces.js?v=1.80.167"></script>
+<script src="number-edit-commit.js?v=1.80.167"></script>
+<script src="number-transitions.js?v=1.80.167"></script>
+<script src="number-views.js?v=1.80.167"></script>
+<link rel="stylesheet" href="number-transitions.css?v=1.80.167">
 <script src="budget-transfer-model.js?v=1.80.61"></script>
-<script src="budget-transfer-ui.js?v=1.80.166"></script>
-<link rel="stylesheet" href="budget-transfer.css?v=1.80.166">
-<script src="comments.js?v=1.80.166"></script>
-<link rel="stylesheet" href="comments.css?v=1.80.166">
+<script src="budget-transfer-ui.js?v=1.80.167"></script>
+<link rel="stylesheet" href="budget-transfer.css?v=1.80.167">
+<script src="comments.js?v=1.80.167"></script>
+<link rel="stylesheet" href="comments.css?v=1.80.167">
 <link rel="stylesheet" href="phase-month-picker.css">
 <style>
 /* ── TOKENS ── matches Budget Manager chrome ── */
@@ -1537,6 +1537,25 @@ table.mp tr.nonmaster td{color:var(--faint);font-style:italic}
 #confirmModal.offer-warning .cm-head,#confirmModal.offer-warning .cactions{flex-shrink:0}
 #confirmModal.offer-warning h3{font-size:18px}
 #confirmModal.offer-warning .cm-msg,#confirmModal.offer-warning .cm-warn,#confirmModal.offer-warning .cm-step,#confirmModal.offer-warning .cm-note,#confirmModal.offer-warning .cactions .btn{font-size:14px}
+html[data-lm-modal-layout="proforma-manager"] #confirmModal.start-date-warning .cbox{height:auto;max-height:calc(100dvh - 24px);display:flex;flex-direction:column}
+#confirmModal.start-date-warning .cm-head{background:#eaf1f8;border-bottom:1px solid var(--line)}
+#confirmModal.start-date-warning h3{color:var(--navy);font-size:18px}
+#confirmModal.start-date-warning .cm-icon,#confirmModal .cm-start-months{background:#fff8e8;color:#7a5200}
+#confirmModal.start-date-warning .cm-body{overflow:auto;min-height:0}
+#confirmModal .cm-start-months{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0 0 12px;padding:10px 12px;border:1px solid #f0c36e;border-radius:8px;font-size:14px}
+#confirmModal .cm-start-months[hidden]{display:none}
+#confirmModal .cm-start-months dd{margin:2px 0 0;font-weight:700}
+#confirmModal.start-date-warning .cm-msg{font-size:14px;font-weight:400;color:var(--text)}
+#confirmModal.start-date-warning .cactions{flex-wrap:wrap;flex:none}
+#confirmModal.start-date-warning .cactions .btn{font-size:14px}
+#confirmModal.start-date-warning #cmCancel{margin-right:auto;background:transparent;border-color:transparent;box-shadow:none}
+#confirmModal.start-date-warning #cmCancel:hover{background:#eaf1f8}
+#confirmModal.start-date-warning #cmOk{background:var(--navy);border-color:var(--navy)}
+@media(max-width:480px){
+  #confirmModal.start-date-warning :is(.cm-head,.cm-body,.cactions){padding-inline:14px}
+  #confirmModal.start-date-warning #cmOk{flex-basis:100%}
+}
+@media(pointer:coarse){#confirmModal.start-date-warning .cactions .btn{min-height:44px}}
 #confirmModal .cactions .btn.confirm:hover{filter:brightness(.92);color:#fff}
 #confirmModal .cactions .btn.danger-alt{margin-right:auto;background:var(--red-bg);border-color:#fecaca;color:var(--red)}
 #confirmModal .cactions .btn.danger-alt:hover{background:var(--red);border-color:var(--red);color:#fff}
@@ -1858,8 +1877,8 @@ table.mp tr.nonmaster td{color:var(--faint);font-style:italic}
 .pf-attachment-modal[hidden]{display:none}.pf-attachment-modal{position:fixed;inset:0;z-index:9400;display:grid;place-items:center;background:rgba(11,25,46,.45);backdrop-filter:blur(2px);padding:18px}.pf-attachment-modal-dialog{position:relative;width:min(940px,100%);max-height:90vh;display:flex;flex-direction:column;background:#fff;border-radius:14px;border-top:4px solid #285b97;box-shadow:0 24px 70px rgba(9,29,57,.3);overflow:hidden}.pf-attachment-modal-panel{min-height:0;overflow:auto}.pf-attachment-modal .sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.pf-attachment-modal .pf-attachment-card-head{position:sticky;top:0;z-index:1;padding-right:66px}.pf-attachment-modal .pf-attachment-record-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf-attachment-modal-close{position:absolute;right:18px;top:15px;z-index:2;width:32px;height:32px;box-sizing:border-box;padding:0;display:grid;place-items:center;background:#f8fafc;border:1px solid #cbd9eb;border-radius:9px;color:#94a3b8;cursor:pointer}.pf-attachment-modal-close svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.pf-attachment-modal-close:hover{background:#eef2f8}.pf-attachment-modal-close:focus-visible{outline:2px solid #2563eb;outline-offset:2px}.pf-attachment-modal-close:disabled{opacity:.45;cursor:wait}
 </style>
 <link rel="stylesheet" href="report-layout.css?v=1.77.1">
-<script src="success-feedback.js?v=1.80.166"></script>
-<link rel="stylesheet" href="modal-layout.css?v=1.80.166">
+<script src="success-feedback.js?v=1.80.167"></script>
+<link rel="stylesheet" href="modal-layout.css?v=1.80.167">
 </head>
 <body>
 
@@ -2141,6 +2160,10 @@ table.mp tr.nonmaster td{color:var(--faint);font-style:italic}
       </button>
     </div>
     <div class="cm-body">
+      <dl class="cm-start-months" id="cmStartMonths" hidden>
+        <div><dt>Project Start</dt><dd id="cmProjectStart"></dd></div>
+        <div><dt>Current Month</dt><dd id="cmCurrentMonth"></dd></div>
+      </dl>
       <div class="cm-msg" id="cmMsg">You have unsaved changes. If you leave now they will be lost.</div>
       <div class="cm-list" id="cmList" hidden></div>
       <div class="cm-note" id="cmNote" hidden></div>
@@ -2274,7 +2297,7 @@ table.mp tr.nonmaster td{color:var(--faint);font-style:italic}
 <script>
 (function(){
 "use strict";
-var PFW_VERSION="1.80.166";
+var PFW_VERSION="1.80.167";
 /* ════════════════════════════════════════════════════════════
    CONFIG — report/form link names (edit here if yours differ)
    ════════════════════════════════════════════════════════════ */
@@ -12003,8 +12026,10 @@ function phaseSaleMonthMismatches(expectedRows,serverRows){
   });
   return mismatches;
 }
-function saveProforma(){
-  if(PFTransport.snapshot().reviews.length)return false;
+var pfStartDateWarningOpen=false;
+var pfStartDateMonthLabel=new Intl.DateTimeFormat("en-US",{month:"long",year:"numeric",timeZone:"UTC"});
+function saveProforma(confirmedStart){
+  if(pfStartDateWarningOpen||PFTransport.snapshot().reviews.length)return false;
   if(!pfPublicReady())return false;
   var m0=S.ed.model, p=perms();
   if(m0&&m0.ID&&proformaApprovalState(m0).complete&&!migrationEditAccess(m0)){
@@ -12051,6 +12076,34 @@ function saveProforma(){
     auditLog("warn","Phase-sales save is waiting for the Creator release",{id:m.ID||"(new)",environment:S.env&&S.env.name});
     toast("The Creator phase-sales update must be installed before this schedule can be saved.","err");
     return;
+  }
+  var now=new Date(), currentYear=now.getFullYear(), currentMonth=now.getMonth()+1;
+  var startYear=m.purchaseDate.y, startMonth=m.purchaseDate.m;
+  var isPastStart=startYear*12+startMonth<currentYear*12+currentMonth;
+  if(isPastStart&&(!confirmedStart||confirmedStart.model!==m||confirmedStart.year!==startYear||confirmedStart.month!==startMonth)){
+    var editor=S.ed;
+    var projectStart=pfStartDateMonthLabel.format(new Date(Date.UTC(startYear,startMonth-1,1)));
+    pfStartDateWarningOpen=true;
+    return uiConfirm({
+      tone:"start-date-warning",
+      kicker:false,
+      title:"Past Project Start Date",
+      startMonths:{project:projectStart,current:pfStartDateMonthLabel.format(new Date(Date.UTC(currentYear,currentMonth-1,1)))},
+      message:"If you save with this date, cash flow will still use "+projectStart+" as the project start.",
+      cancelLabel:"Dismiss",
+      altLabel:"Save With This Date",
+      altDanger:false,
+      okLabel:"Edit Start Date"
+    }).finally(function(){pfStartDateWarningOpen=false;}).then(function(choice){
+      if(S.view!=="vEdit"||S.ed!==editor||S.ed.model!==m)return false;
+      if(choice==="alt")return saveProforma({model:m,year:startYear,month:startMonth});
+      if(choice===true){
+        setPane("sched");
+        var field=document.querySelector('.ed-pane.show[data-pane="sched"] [data-month-kind="project"]');
+        if(field)field.focus();
+      }
+      return false;
+    });
   }
   auditLog("info","Save started",{isNew:!m.ID, id:m.ID||"(new)", name:m.Name, months:S.ed.calc&&S.ed.calc.months.length, phases:S.ed.calc&&S.ed.calc.phases.length});
   var c=modelToCalc(m); S.ed.calc=c;
@@ -12505,6 +12558,17 @@ function uiConfirm(opts, legacyOkLabel){
     /* dismissOnly: nothing to confirm or cancel, so the footer goes and the header X is
        the single exit. Resolves false, same as any other dismissal. */
     var dismissOnly=opts.dismissOnly===true;
+    var startMonths=document.getElementById("cmStartMonths");
+    var restoreFocus=opts.startMonths?document.activeElement:null;
+    startMonths.hidden=!opts.startMonths;
+    if(opts.startMonths){
+      document.getElementById("cmProjectStart").textContent=opts.startMonths.project;
+      document.getElementById("cmCurrentMonth").textContent=opts.startMonths.current;
+      mo.setAttribute("aria-describedby","cmStartMonths cmMsg");
+      ca.after(alt);
+    }else{
+      mo.removeAttribute("aria-describedby");
+    }
     xBtn.hidden=!dismissOnly;
     actions.hidden=dismissOnly;
     if(cbox) cbox.classList.toggle("no-actions", dismissOnly);
@@ -12568,17 +12632,27 @@ function uiConfirm(opts, legacyOkLabel){
       mo.classList.remove("show");
       ok.removeEventListener("click",onOk); ca.removeEventListener("click",onCa); alt.removeEventListener("click",onAlt);
       xBtn.removeEventListener("click",onCa); document.removeEventListener("keydown",onKey);
+      if(opts.startMonths)ca.before(alt);
+      if(restoreFocus&&restoreFocus.isConnected)restoreFocus.focus();
       res(v);
     }
     function onOk(){ done(true); }
     function onCa(){ done(false); }
     function onAlt(){ done("alt"); }
-    function onKey(e){ if(e.key==="Escape") done(false); }
+    function onKey(e){
+      if(e.key==="Escape"){
+        if(opts.startMonths)e.preventDefault();
+        done(false);
+      }else if(e.key==="Tab"&&opts.startMonths){
+        if(e.shiftKey&&document.activeElement===ca){ e.preventDefault(); ok.focus(); }
+        else if(!e.shiftKey&&document.activeElement===ok){ e.preventDefault(); ca.focus(); }
+      }
+    }
     ok.addEventListener("click",onOk); ca.addEventListener("click",onCa); document.addEventListener("keydown",onKey);
     if(dismissOnly) xBtn.addEventListener("click",onCa);
     if(opts.altLabel) alt.addEventListener("click",onAlt);
     mo.classList.add("show");
-    setTimeout(function(){ (dismissOnly?xBtn:ok).focus(); },0);
+    setTimeout(function(){ if(mo.classList.contains("show"))(dismissOnly?xBtn:opts.startMonths?ca:ok).focus(); },0);
   });
 }
 /* Save_PF1 can commit a new header before save_phase_sales fails. Keep the returned ID

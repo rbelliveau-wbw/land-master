@@ -2,6 +2,59 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {saveFixture} from './fixtures/proforma-sdk-v2-save-fixture.mjs';
 import {ID,OTHER,clone,held,drain,ready,source} from './fixtures/proforma-sdk-v2-harness.mjs';
+// The pre-save warning must gate the actual widget writer for exactly one attempt.
+{
+ const now=new Date();
+ const past=new Date(now.getFullYear(),now.getMonth()-1,1);
+ const start={y:past.getFullYear(),m:past.getMonth()+1};
+ let saves=0;
+ const h=await saveFixture({model:m=>{m.purchaseDate=start;},invoke:(cfg,storage,body,apply)=>{
+  if(!body.op&&body.header){saves++;return apply();}
+ }});
+ const byId=id=>h.document.getElementById(id);
+ const modal=byId("confirmModal");
+ h.widget.S.ed.pane="addl";
+ byId("btnSave").focus();
+ const cancel=h.widget.saveProforma();
+ assert.ok(modal.classList.contains("start-date-warning"));
+ assert.equal(byId("cmProjectStart").textContent,past.toLocaleDateString("en-US",{month:"long",year:"numeric"}));
+ assert.equal(byId("cmCurrentMonth").textContent,now.toLocaleDateString("en-US",{month:"long",year:"numeric"}));
+ assert.equal(h.widget.saveProforma(),false,"repeated save does not open a second warning");
+ assert.equal(saves,0);
+ await byId("cmCancel").fire("click");
+ await cancel;
+ assert.equal(h.document.activeElement,byId("btnSave"));
+ assert.equal(h.widget.S.ed.pane,"addl");
+ assert.equal(h.widget.S.ed.dirty,true);
+ const openSchedule=h.widget.saveProforma();
+ const field=h.document.createElement("button");
+ h.selectors.set('.ed-pane.show[data-pane="sched"] [data-month-kind="project"]',field);
+ await byId("cmOk").fire("click");
+ await openSchedule;
+ assert.equal(h.widget.S.ed.pane,"sched");
+ assert.equal(h.document.activeElement,field);
+ assert.equal(saves,0,"editing or dismissing never writes a Pro Forma");
+ const proceed=h.widget.saveProforma();
+ await byId("cmAlt").fire("click");
+ await proceed;
+ assert.equal(saves,1);
+ assert.equal(h.storage.All_Pro_Formas_All_Fields.find(row=>row.ID===ID).Estimated_Purchase_Date,h.payload.header.Estimated_Purchase_Date);
+ assert.equal(h.widget.S.ed.dirty,false);
+ h.widget.S.ed.dirty=true;
+ const later=h.widget.saveProforma();
+ assert.ok(modal.classList.contains("show"),"a new save with the same past month asks again");
+ await h.dispatch("keydown",byId("cmCancel"),{key:"Escape"});
+ await later;
+ assert.equal(saves,1);
+}
+{
+ const now=new Date();
+ const h=await saveFixture({model:m=>{m.purchaseDate={y:now.getFullYear(),m:now.getMonth()+1};}});
+ await h.widget.saveProforma();
+ assert.equal(h.document.getElementById("confirmModal").classList.contains("show"),false);
+ assert.equal(h.widget.S.ed.dirty,false,"the current month saves without a warning");
+}
+
 // Phase flag verification must distinguish a hidden/missing checkbox from false.
 for(const same of [false,true])for(const kind of ['native','formatted','missing-version','missing-checkbox','wrong-version','wrong-checkbox','invalid-checkbox']){
  let recovered=false;

@@ -24,10 +24,19 @@ export function createPFTestDOM(source){
    classList:{add(...s){s.forEach(v=>classes.add(v));},remove(...s){s.forEach(v=>classes.delete(v));},contains:v=>classes.has(v),toggle(v,on){if(on===undefined)on=!classes.has(v);on?classes.add(v):classes.delete(v);return on;}},
    getAttribute:key=>el.attrs[key]||'',hasAttribute:key=>Object.hasOwn(el.attrs,key),setAttribute(key,next){el.attrs[key]=String(next);if(key==='id')el.id=next;if(key==='class')el.className=next;if(key==='value')el.value=decode(next);if(key==='checked')el.checked=true;if(key==='selected')el.selected=true;if(key==='disabled')el.disabled=true;if(key.startsWith('data-'))el.dataset[key.slice(5).replace(/-([a-z])/g,(_,v)=>v.toUpperCase())]=decode(next);},removeAttribute(key){delete el.attrs[key];},
    appendChild(child){if(child.parentNode){const old=child.parentNode,index=old.children.indexOf(child);if(index>=0)old.children.splice(index,1);}child.parentNode=el;child.isConnected=true;el.children.push(child);return child;},removeChild(child){el.children.splice(el.children.indexOf(child),1);disconnect(child);},
+   before(sibling){moveBeside(sibling,0);},after(sibling){moveBeside(sibling,1);},
    focus(){document.activeElement=el;},blur(){if(document.activeElement===el)document.activeElement=document.body;},scrollIntoView(){},getBoundingClientRect:()=>({top:20,bottom:40,left:20,width:200}),contains:other=>el===other||el.children.some(child=>child.contains(other)),
    closest(selector){for(let current=el;current;current=current.parentNode)if(matches(current,selector))return current;return null;},querySelector:selector=>el.querySelectorAll(selector)[0]||null,querySelectorAll:selector=>select(el,selector),
    addEventListener(type,fn){if(!handlers.has(type))handlers.set(type,[]);handlers.get(type).push(fn);},removeEventListener(type,fn){handlers.set(type,(handlers.get(type)||[]).filter(v=>v!==fn));},handlers,
    async fire(type,event={}){event.target??=el;for(const fn of handlers.get(type)||[])await fn.call(el,event);},dispatchEvent(event){event.target=el;for(const fn of handlers.get(event.type)||[])fn.call(el,event);return true;},getContext:()=>({font:'',measureText:t=>({width:String(t).length*7})})};
+  function moveBeside(sibling,offset){
+   if(!el.parentNode||sibling===el)return;
+   const siblings=el.parentNode.children;
+   const previous=sibling.parentNode?.children;
+   if(previous)previous.splice(previous.indexOf(sibling),1);
+   sibling.parentNode=el.parentNode;
+   siblings.splice(siblings.indexOf(el)+offset,0,sibling);
+  }
   Object.defineProperties(el,{
    childNodes:{get:()=>[{nodeType:3,nodeValue:text},...el.children]},
    id:{get:()=>nid,set:next=>{nid=String(next);if(nid)nodes.set(nid,el);}},className:{get:()=>[...classes].join(' '),set:next=>{classes.clear();String(next).split(/\s+/).filter(Boolean).forEach(v=>classes.add(v));}},
