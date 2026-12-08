@@ -1,0 +1,8 @@
+{
+  "widget": "tax-center",
+  "version": "19.17.41",
+  "created_at": "2026-12-08T15:15:49.210Z",
+  "source": "widgets/tax-center/src/app/widget.html",
+  "source_sha256": "293904c1925976246334b37cee86aaf34279635a62cfc6c57cf626a58b899198",
+  "status": "candidate"
+}

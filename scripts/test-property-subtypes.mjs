@@ -61,6 +61,28 @@ assert.equal(loaded[0].Land_Type,'Offer');
 assert.equal(legacy.Land_Type,'LOI','canonical display cannot mutate the original read object');
 assert.equal(loaded[1],residential);
 assert.ok(source.includes('landType:["Commercial","Offer","Other","Residential"]'));
+for(const original of ['Offer','LOI']){
+  const property={Land_Type:original,Subtype:'Tract'};
+  const sameOffer={Land_Type:'Offer'};
+  rules.prepare(property,sameOffer);
+  assert.deepEqual(sameOffer,{Land_Type:'Offer'},'a same-type save preserves the historical Subtype');
+  vm.runInContext(actual('applyLocalField'),context);
+  context.applyLocalField(property,'Land_Type','select','Offer');
+  assert.equal(property.Subtype,'Tract','a same-type write keeps the local historical Subtype');
+}
+const panelControls={
+  f_Land_Type:{value:'Offer',getAttribute:()=> 'Offer'},
+  f_Subtype:{value:'Tract',getAttribute:()=> 'Tract'}
+};
+Object.assign(context,{S:{editorType:'property',editorNew:false},$:id=>panelControls[id]});
+vm.runInContext(actual('validatePropertySubtypePanel'),context);
+vm.runInContext(actual('syncPropertySubtypePanel'),context);
+assert.equal(context.validatePropertySubtypePanel(),true,'an unrelated modal edit must pass with a historical Offer Subtype');
+panelControls.f_Subtype.setAttribute=()=>{};
+panelControls.f_Subtype.value='';
+context.syncPropertySubtypePanel();
+assert.match(panelControls.f_Subtype.innerHTML,/selected disabled value="Tract"/,'returning to Offer retains the original legacy option');
+assert.equal(panelControls.f_Subtype.disabled,true);
 assert.match(actual('createRecord'),/LMPropertySubtypes.prepare/);
 assert.match(actual('applyBulk'),/MassUpdate.run\(input\)/,'mass updates use the batch adapter; its all-target preflight is exercised by test-land-mass-update');
 assert.match(actual('savePanel'),/validatePropertySubtypePanel\(\)/);

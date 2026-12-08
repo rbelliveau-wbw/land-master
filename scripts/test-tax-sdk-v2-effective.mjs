@@ -112,6 +112,23 @@ for(const malformed of ['missing','duplicate','extra','numeric']){
   let reject=true;const h=await ready({propertyCount:2,updateHook:(config,apply,n)=>{if(n===2&&reject)return{code:2945,message:'Rejected'};apply();return{code:3000,data:{ID:config.id}};}});const ids=h.storage.All_Property.map(row=>row.ID);h.c.state.propBulkSelectedIds=Object.fromEntries(ids.map(id=>[id,true]));h.c.$('propBulkLandType').value='Offer';h.c.clearPropBulkSelection=()=>{h.c.state.propBulkSelectedIds={};};
   const result=await h.c.applyPropBulkFields();assert.equal(result.rows[0].state,'verified');assert.equal(result.rows[1].state,'rejected');assert.ok(h.writes.every(write=>write.report_name==='All_Property'));assert.ok(h.writes.every(write=>write.payload.data.Land_Type==='Offer'&&write.payload.data.Subtype===''));assert.deepEqual(Object.keys(h.c.state.propBulkSelectedIds),[ids[1]]);assert.equal(h.c.$('propBulkLandType').value,'Offer');assert.ok(h.messages.some(message=>message.text==='1 properties verified · 1 need review'));reject=false;await h.c.applyPropBulkFields();assert.equal(h.writes.length,3);assert.equal(h.writes[2].id,ids[1]);
 }
+// Existing Offer properties keep historical Subtype in a mixed Property update.
+{
+  const h=await ready({propertyCount:2});
+  const [existing,other]=h.storage.All_Property;
+  existing.Land_Type='Offer';
+  await h.c.Tax.reloadReferences();
+  h.c.state.propBulkSelectedIds={[existing.ID]:true,[other.ID]:true};
+  h.c.$('propBulkLandType').value='Offer';
+  h.c.clearPropBulkSelection=()=>{h.c.state.propBulkSelectedIds={};};
+  const result=await h.c.applyPropBulkFields();
+  assert.ok(result.rows.every(row=>row.state==='verified'));
+  const written=new Map(h.writes.map(write=>[write.id,write.payload.data]));
+  assert.deepEqual(written.get(existing.ID),{Land_Type:'Offer'});
+  assert.deepEqual(written.get(other.ID),{Land_Type:'Offer',Subtype:''});
+  assert.equal(existing.Subtype,'Tract');
+  assert.equal(other.Subtype,'');
+}
 // Actual modal failure never mutates the confirmed model or claims Saved.
 {
   const h=await ready({updateHook:()=>({code:2898,message:'Denied'})});await h.c.runParcelSearch();h.c.state.modalId=ID;h.c.$('mMarketValue').value='999';h.c.$('mStatus').value='Awaiting Assessment';h.c.saveModalRecord();await wait();assert.equal(h.c.state.data.parcelYears[0].marketValue,100);assert.ok(!h.messages.some(message=>message.text==='Saved.'));assert.ok(h.marks.some(mark=>mark.value==='save-error'));

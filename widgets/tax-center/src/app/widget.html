@@ -833,15 +833,15 @@ select.location-select,.ss-pop.ss-location .ss-search,.ss-pop.ss-location .ss-it
 .ss-location .ss-item.selected::after{content:none}
 .ss-location-check{display:block;margin-left:auto;width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 </style>
-<script src="success-feedback.js?v=19.17.40"></script>
-<link rel="stylesheet" href="interaction-motion.css?v=19.17.40">
-<script src="interaction-motion.js?v=19.17.40"></script>
-<script src="interaction-surfaces.js?v=19.17.40"></script>
-<script src="number-edit-commit.js?v=19.17.40"></script>
-<script src="number-transitions.js?v=19.17.40"></script>
-<script src="number-surfaces.js?v=19.17.40"></script>
-<link rel="stylesheet" href="number-transitions.css?v=19.17.40">
-<link rel="stylesheet" href="modal-layout.css?v=19.17.40">
+<script src="success-feedback.js?v=19.17.41"></script>
+<link rel="stylesheet" href="interaction-motion.css?v=19.17.41">
+<script src="interaction-motion.js?v=19.17.41"></script>
+<script src="interaction-surfaces.js?v=19.17.41"></script>
+<script src="number-edit-commit.js?v=19.17.41"></script>
+<script src="number-transitions.js?v=19.17.41"></script>
+<script src="number-surfaces.js?v=19.17.41"></script>
+<link rel="stylesheet" href="number-transitions.css?v=19.17.41">
+<link rel="stylesheet" href="modal-layout.css?v=19.17.41">
 </head>
 <body>
 
@@ -1404,7 +1404,7 @@ select.location-select,.ss-pop.ss-location .ss-search,.ss-pop.ss-location .ss-it
 <script>
 // ─── Config ───────────────────────────────────────────────────────────────
 const CONFIG = {
-  version: '19.17.40',
+  version: '19.17.41',
   customApis: { errorReport:'Report_Proforma_Widget_Error' },
   reports: { rawLand:'All_Property', parcelYears:'All_Tax_Parcel_Years', jurisdictions:'All_Taxing_Jurisdictions', subdivisions:'All_Subdivisions', companies:'All_Companies', projects:'All_Projects' },
   forms:   { parcelYear:'Tax_Parcel_Year', property:'Property', subdivision:'Subdivision', company:'Company' },
@@ -2072,11 +2072,16 @@ function fetchRecordCount(reportName,criteria,isCancelled){return Tax.count(repo
 
 
 
-function offerPropertyPayload(data){return data.Land_Type==='Offer'?Object.assign({},data,{Subtype:''}):data;}
+function offerPropertyPayload(data, property){
+  return data.Land_Type==='Offer'&&property&&property.landType!=='Offer'
+    ? Object.assign({},data,{Subtype:''}) : data;
+}
 function updateRecord(recordId,fieldData,reportName){
   const report=reportName||CONFIG.reports.parcelYears;
-  const payload=report===CONFIG.reports.rawLand?offerPropertyPayload(fieldData):fieldData;
-  return Tax.update(String(recordId),payload,report);
+  const id=String(recordId);
+  const property=report===CONFIG.reports.rawLand&&fieldData.Land_Type==='Offer'
+    ? state.data.rawLand.find(row=>row.id===id) : null;
+  return Tax.update(id,offerPropertyPayload(fieldData,property),report);
 }
 
 // ─── Inline save (auto-save on change) ────────────────────────────────────
@@ -3508,7 +3513,8 @@ function renderPropBulkBar(){
 function applyPropBulkFields(){
     const ids=getPropBulkIds(),lt=($('propBulkLandType').value||'').trim(),co=($('propBulkCompany').value||'').trim();if(!ids.length)return Promise.resolve(false);if(!lt&&!co)return Promise.reject(new Error('Select Land Type or Company to apply.'));
     const payload={};if(lt)payload.Land_Type=lt;if(co)payload.Company1=co;
-    return taxRunBatch(CONFIG.reports.rawLand,ids.map(function(id){return{id:String(id),payload:offerPropertyPayload(payload)};})).then(function(ledger){
+    const properties=lt==='Offer'?new Map(state.data.rawLand.map(row=>[row.id,row])):null;
+    return taxRunBatch(CONFIG.reports.rawLand,ids.map(function(id){return{id:String(id),payload:offerPropertyPayload(payload,properties&&properties.get(String(id)))};})).then(function(ledger){
       const failed={};let verified=0;ledger.rows.forEach(function(entry){if(entry.state!=='verified'){failed[entry.id]=true;return;}verified++;const p=state.data.rawLand.find(function(row){return String(row.id)===entry.id;});if(p){if(entry.payload.Land_Type!==undefined)p.landType=entry.payload.Land_Type;if(entry.payload.Company1!==undefined){const company=state.data.companies.find(function(row){return String(row.id)===entry.payload.Company1;});p.company=company?company.name:entry.payload.Company1;}}});
       state.propBulkSelectedIds=failed;if(verified===ledger.rows.length){$('propBulkLandType').value='';$('propBulkCompany').value='';clearPropBulkSelection();}setMessage(verified+' properties verified'+(Object.keys(failed).length?' · '+Object.keys(failed).length+' need review':''),Object.keys(failed).length?'err':'ok');renderAll();return ledger;
     });

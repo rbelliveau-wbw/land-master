@@ -11,7 +11,7 @@ function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{reso
 const ID='90071992547409931', ID2='90071992547409932', PARENT='90071992547409933';
 function harness({create,read,reload}={}){
   const nodes=new Map(),writes=[],reads=[],statuses=[],toasts=[],audits=[],server={},inputs=[];let generation=0,renders=0,reloads=0;
-  function node(id){if(!nodes.has(id))nodes.set(id,{textContent:'',innerHTML:'',disabled:false,value:'',style:{},classList:{add(){},remove(){},toggle(){}},setAttribute(){},insertAdjacentText(where,text){this.textContent+=text;}});return nodes.get(id);}
+  function node(id){if(!nodes.has(id))nodes.set(id,{textContent:'',innerHTML:'',disabled:false,value:'',style:{},attributes:{},classList:{add(){},remove(){},toggle(){}},setAttribute(name,value){this.attributes[name]=String(value);},getAttribute(name){return this.attributes[name]??null;},insertAdjacentText(where,text){this.textContent+=text;}});return nodes.get(id);}
   function input(field,value,original=''){const el={value,disabled:false,getAttribute:key=>({'data-field':field,'data-ftype':'text','data-original':original}[key]||'')};inputs.push(el);return el;}
   const c=vm.createContext({document:{querySelectorAll:selector=>selector.includes('data-req')?[]:inputs,getElementById:node},CFG:{reportCandidates:{}},
     S:{demo:false,liveSDK:true,coreRefreshing:false,panelLoading:false,panelSaving:false,editorNew:true,editorType:'property',editorId:null,editorDraft:{},panelDirty:true,modalOpen:true,modalTab:'details',navigationToken:0,properties:[],projects:[],subdivisions:[],companies:[],externalMappings:[],lots:[]},
@@ -126,6 +126,18 @@ for(const code of [2899,2945])for(const response of [
 // Actual editor rejects failure flags inside native data and never applies a local-only Saved change.
 {
   const h=harness(),c=h.c;c.S.editorNew=false;c.S.editorId=ID;c.S.properties=[{ID,Notes:'persisted'}];h.input('Notes','unsaved','persisted');c.savePanel();await settle();assert.equal(c.S.properties[0].Notes,'persisted');assert.equal(h.toasts.length,0);assert.equal(c.S.modalOpen,true);assert.ok(!h.statuses.includes('Saved'));
+}
+// The modal saves unrelated edits without submitting a historical Offer Subtype.
+{
+  const h=harness(),c=h.c;c.S.editorNew=false;c.S.editorId=ID;
+  c.S.properties=[{ID,Land_Type:'Offer',Subtype:'Tract',Notes:'persisted'}];
+  for(const [field,value] of [['Land_Type','Offer'],['Subtype','Tract']]){
+    const input=h.node('f_'+field);input.value=value;input.setAttribute('data-original',value);
+    h.input(field,value,value);
+  }
+  h.input('Notes','Updated note','persisted');c.savePanel();await settle();
+  assert.deepEqual(h.writes[0].payload.data,{Notes:'Updated note'});
+  assert.equal(c.S.properties[0].Subtype,'Tract');
 }
 // Actual external mapping batch preserves confirmed rows and quarantines the unknown row before another insert.
 {

@@ -432,7 +432,7 @@ for(const [field,model,initial] of [['Acres','acres','12.5'],['County','county',
 {
  const P='90071992548100001',Q='90071992548100002';
  const h=await ready({storage:{All_Property:[
-  {...property(P),Land_Type:'LOI',Subtype:''},
+  {...property(P),Land_Type:'LOI',Subtype:'Tract'},
   {...property(Q),Land_Type:'Residential',Subtype:'Tract'}
  ]}});
  assert.equal(h.widget.state.data.rawLand[0].landType,'Offer','legacy rows display the canonical value');
@@ -440,6 +440,11 @@ for(const [field,model,initial] of [['Acres','acres','12.5'],['County','county',
  assert.deepEqual(h.writes[0].payload.data,{Land_Type:'Offer',Subtype:''});
  assert.equal(h.storage.All_Property[1].Subtype,'','changing to Offer clears Subtype in the same write');
  assert.equal(h.widget.state.data.rawLand[1].landType,'Offer');
+ h.c.openPropertyEdit(P);h.node('epNotes').value='Unrelated change';
+ const saving=h.c.savePropertyEdit();await drain();h.tick(900);await saving;
+ assert.equal(h.writes[1].payload.data.Notes,'Unrelated change');
+ assert.equal(Object.hasOwn(h.writes[1].payload.data,'Subtype'),false,'unrelated modal edits never clear the saved subtype');
+ assert.equal(h.storage.All_Property[0].Subtype,'Tract');
 }
 // The real five inline controls must keep editing through intermediate native
 // year values. A change event is not a completed keyboard edit. Blur owns the
