@@ -27,6 +27,34 @@ function harness(){
   return {c:context,pane,calls,zone,features,setAllowed:value=>allowed=value};
 }
 
+// Outlook attachments never download the SDK preview blob, even with duplicate filenames.
+{
+  const {c,pane}=harness();
+  const calls=[];
+  Object.assign(pane,{style:{},setAttribute(){},classList:{add(){}}});
+  Object.assign(c,{
+    attachmentPreviewBodyNode:()=>pane,
+    revokeAttachmentPreviewUrl(){c.S.attachmentPreviewBlob=null;},
+    previewStateHtml:(title,detail)=>title+' '+detail,
+    getBudgetAttachmentBlob:()=>assert.fail('The Creator text reader must not read an Outlook message'),
+    triggerBlobDownload:(blob,name)=>calls.push({blob,name}),
+    downloadBudgetAttachment:index=>calls.push(index),
+  });
+  for(const name of ['openBudgetAttachmentPreview','downloadBudgetAttachmentPreview'])vm.runInContext(block(name),c);
+  const first={recordId:RID,name:'Same.MSG',filePath:'same/path'};
+  const second={...first,recordId:'90071992547409992'};
+  c.S.attachmentsByBudget[BID]=[first,second];
+  c.openBudgetAttachmentPreview(1);
+  assert.match(pane.innerHTML,/Download this Outlook message/);
+  assert.equal(c.S.attachmentPreviewBlob,null);
+  c.S.attachmentPreviewBlob={};
+  c.downloadBudgetAttachmentPreview();
+  assert.deepEqual(calls,[1]);
+  c.S.attachmentPreviewFile={name:'Unchanged.pdf'};
+  c.downloadBudgetAttachmentPreview();
+  assert.deepEqual(calls,[1,{blob:c.S.attachmentPreviewBlob,name:'Unchanged.pdf'}]);
+}
+
 // The real native normalizer keeps record/file identity and uses only the recorded creator.
 {
   const {c}=harness(),row={ID:RID,Budget:{ID:BID},File_field1:{filename:'review.pdf',filepath:'/api/file/review.pdf'},Date_field1:'01-Oct-2026',Added_Time:'02-Oct-2026',Modified_Time:'03-Oct-2026',Added_User:{zc_display_value:'Native creator'},Modified_User:'Different editor'};

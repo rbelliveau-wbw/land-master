@@ -101,6 +101,11 @@ existing read permissions. Upload and Delete retain each module's write guards
 at both the visible controls and callable action entry points. A common design
 does not introduce a permission grant, owner alias or broader data scope.
 
+Budget Manager downloads Outlook `.msg` files through Creator’s native file
+link from both the list and the preview dialog. Creator’s widget file reader can
+interpret these messages as text and corrupt the binary content. The preview
+dialog directs users to Download without loading a converted copy.
+
 Use a named `role="dialog"` with `aria-modal="true"`, trapped focus, inert
 background, visible focus outlines and a return to the originating paperclip
 when closed. Give icon-only actions meaningful accessible labels; provide a
