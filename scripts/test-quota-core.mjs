@@ -234,9 +234,49 @@ for(const [pollNumber,delay] of [[0,1],[1,2],[2,4],[5,4]]){
   assert.equal(h.json('JSON.parse(tables.Workflow_Run_Log[0].Export_State).deadline'),NOW+15*60000);
 }
 {
-  const exportState=state({actualPhase:null,actualDeadline:null,phase:'waiting',checkpointAt:NOW,pollNumber:8,requests:[{view:'view-1',job:'job-1',code:'1002',config:{}}],deadline:NOW+2*60000,deadlineAt:'11/05/2026 12:02:00 PM'});
-  const h=harness({runs:[run(exportState,{Resume_At:NOW})]});h.exec('workflowExportTick("'+ID+'")');
-  assert.equal(h.json('tables.Workflow_Run_Log[0].Resume_At.toLong()'),NOW+2*60000,'backoff cannot move a continuation beyond the fixed deadline');
+  const deadline = NOW + 15 * 60000;
+  const exportState = state({
+    actualPhase: null, actualDeadline: null, phase: 'waiting', checkpointAt: NOW,
+    pollNumber: 4, requests: [{view: 'view-1', job: 'job-1', code: '1002', config: {}}],
+    deadline, deadlineAt: '11/05/2026 12:15:00 PM'
+  });
+  const reading = harness({now: deadline - 4 * 60000, runs: [run(exportState)]});
+  reading.exec('workflowExportTick("'+ID+'")');
+  const waiting = reading.json('tables.Workflow_Run_Log[0]');
+  assert.equal(Date.parse(waiting.Resume_At), deadline - 60000, 'a backoff that lands on the deadline schedules the last check inside the window');
+  assert.equal(JSON.parse(waiting.Export_State).deadline, deadline);
+
+  const finalCheck = harness({now: deadline - 60000, runs: [waiting], jobStatus: '1004'});
+  finalCheck.exec('workflowExportTick("'+ID+'")');
+  assert.deepEqual(finalCheck.json('businessCalls'), [['run', ID]], 'an export completed near the cutoff is processed');
+  assert.ok(finalCheck.json('requests.some(request => request.url.endsWith("/exportjobs/job-1"))'));
+  assert.ok(!finalCheck.json('requests.some(request => request.url.includes("/views/"))'), 'the final check reuses the acknowledged job');
+
+  const latePoll = harness({now: deadline - 90000, runs: [run(exportState)], jobStatus: '1002'});
+  latePoll.exec('workflowExportTick("'+ID+'")');
+  assert.equal(Date.parse(latePoll.json('tables.Workflow_Run_Log[0].Resume_At')), deadline, 'avoid advancing the last poll to a wake that cannot be armed with a full minute of lead time');
+
+  const stillPending = harness({now: deadline - 60000, runs: [waiting]});
+  stillPending.exec('workflowExportTick("'+ID+'")');
+  const waitingForExpiry = stillPending.json('tables.Workflow_Run_Log[0]');
+  assert.equal(Date.parse(waitingForExpiry.Resume_At), deadline, 'a still-pending last check schedules the expiry, without another poll');
+  assert.deepEqual(stillPending.json('businessCalls'), []);
+
+  const expired = harness({now: deadline, runs: [waitingForExpiry], jobStatus: '1004'});
+  assert.equal(expired.exec('workflowExportTick("'+ID+'")'), 'Expired');
+  assert.equal(expired.json('tables.Workflow_Run_Log[0].Run_Status'), 'Timed Out');
+  assert.equal(expired.json('tables.Workflow_Run_Log[0].Resume_At'), null);
+  assert.match(expired.json('tables.Workflow_Run_Log[0].Details'), /Scheduled check: 11\/05\/2026 12:15:00 PM.*job=job-1; last status=1002; checked at=11\/05\/2026 12:14:00 PM/);
+  assert.ok(!expired.json('requests.some(request => request.url.includes("analyticsapi.zoho.com"))'));
+  assert.deepEqual(expired.json('businessCalls'), []);
+
+  const unstarted = harness({now: deadline, runs: [run({
+    ...exportState, exportWindowMinutes: 25, requests: [{view: 'view-1', config: {}}]
+  }, {Resume_At: deadline - 25 * 60000})]});
+  unstarted.exec('workflowExportTick("'+ID+'")');
+  assert.match(unstarted.json('tables.Workflow_Run_Log[0].Message'), /25-minute window/);
+  assert.match(unstarted.json('tables.Workflow_Run_Log[0].Details'), /job=unacknowledged; last status=unknown; checked at=unknown/);
+  assert.deepEqual(unstarted.json('businessCalls'), []);
 }
 console.log('PASS: shared immutable clock, successor/slot before work, bounded aged starter-frame recovery with error isolation and arm-only no recursion, unknown-slot no replay, unchanged child recovery/legacy behavior, callback acknowledgements, audit durability and fixed-deadline polling.');
 export {compile,harness,state,run,NOW,ID};

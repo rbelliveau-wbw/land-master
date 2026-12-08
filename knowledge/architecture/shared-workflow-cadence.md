@@ -16,6 +16,8 @@ The definitions use the proven record-based `Next_Workflow_Run` scheduling patte
 
 Five-hour cadence changes business freshness for the whole selected group. It preserves the import sources, route offsets, batch capture, validation, monetary rules, write limits, fixed deadlines and independent durable handoffs. Existing runs keep their captured source and policy; a cadence change does not authorize rewriting an in-flight run or replaying a claimed operation.
 
+When export polling would reach the cutoff, Creator schedules the last status check one minute before it when it can schedule that check at least one minute ahead. At the cutoff the run expires without starting business writes. Timeout details show when the check was due and the last acknowledged job and status for each outstanding source.
+
 Recovery is independent of the business cadence. Under the V9.161 protocol it checks at the existing half-hour cadence while protected work exists, parks only when it can prove that Running jobs and unresolved startup intents are absent, and rearms before accepting new work. Do not stretch recovery to five hours or remove startup ownership to make a quota calculation smaller. Startup holds add coordination at frame, unframed-audit and Budget-successor creation, not at every import chunk.
 
 Settings Manager's help must state the same five-hour interval for **Next Workflow Run** and **Current Batch**. Its affected-job disclosure must list the seven active native jobs, with the combined starter described as launching six imports. Preserve the existing native date/time and batch fields and all save/access behavior.
