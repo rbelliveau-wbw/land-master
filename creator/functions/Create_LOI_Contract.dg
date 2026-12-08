@@ -226,7 +226,8 @@ string Create_LOI_Contract(string proformaId)
 					{
 						isFirstAction = true;
 					}
-					newActionId = insert into Contract_Actions
+					// Initial checklist actions share the Contract approval queue entry.
+					insert into Contract_Actions
 					[
 						Contract1=contractId
 						Work_Module="Legal"
@@ -237,8 +238,7 @@ string Create_LOI_Contract(string proformaId)
 						Complete=false
 						Current_Action=isFirstAction
 						Added_User=zoho.loginuser
-					];
-					thisapp.notifyLegalRecordAdded(contractId.toString(),newActionId.toString());
+					]
 					seededTitles.add(actionTitle);
 				}
 			}

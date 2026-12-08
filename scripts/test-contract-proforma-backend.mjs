@@ -50,6 +50,7 @@ assert.doesNotMatch(reportSource,/LOI_Approval_Token|Acquisition_Email|Land_Cost
 // Execute the checked-in Deluge identity/create block. This fixture adapts
 // native collection/lookup semantics; it is not a Creator compiler or live test.
 const functionSource=read('creator/functions/Create_LOI_Contract.dg');
+assert.equal((functionSource.match(/thisapp\.notifyLegalRecordAdded\(/g) || []).length,1,'Only the new Contract is announced.');
 assert.match(functionSource,/existingContract\.Proforma=pf\.ID/);
 assert.match(functionSource,/insert into Contract[\s\S]*?Proforma=pf\.ID/);
 let block=functionSource.slice(functionSource.indexOf('stage = "create_or_reuse_contract";'),functionSource.indexOf('stage = "seed_contract_actions";'));
@@ -67,7 +68,7 @@ const program=translate('string submitFixture() {\n'+block+'\nresult.put("succes
 function submit({rows=[],type='PSA',pfName='Source',worksheetContract=null,pfContract=null,sources=[],worksheets=[],owners=[]}={}){
   const context=vm.createContext({fixture:JSON.stringify({rows,type,pfName,worksheetContract,pfContract,sources,worksheets,owners})});
   vm.runInContext(`
-    const f=JSON.parse(fixture); var rows=f.rows, added=[];
+    const f=JSON.parse(fixture); var rows=f.rows, added=[], notifications=[];
     function ifnull(v,d){return v==null?d:v;}
     function Map(){return {put(k,v){this[k]=v;},get(k){return this[k]??null;},toString(){return JSON.stringify(this);}};}
     function List(){return [];}
@@ -86,25 +87,27 @@ function submit({rows=[],type='PSA',pfName='Source',worksheetContract=null,pfCon
     var pf={ID:'100',Name:f.pfName,LOI_Contract:f.pfContract,Owner:f.owners};
     var loiRec={Agreement_Type:f.type,Contract:f.worksheetContract};
     var zoho={loginuser:'fixture_user'},result=Map(),trace=List();
-    var thisapp={notifyLegalRecordAdded(){}};
+    var thisapp={notifyLegalRecordAdded(contractId,actionId){notifications.push([contractId,actionId]);}};
     var contractTerritory='North',wbwPointPerson='fixture_person';
     function insertRow(fields){const row={...fields,ID:'900'};delete row.put;delete row.get;delete row.toString;rows.push(row);added.push(row);return row.ID;}
   `,context);
   vm.runInContext(program,context);
   const out=JSON.parse(vm.runInContext('submitFixture()',context));
-  return {out,rows:JSON.parse(vm.runInContext('JSON.stringify(rows)',context)),added:JSON.parse(vm.runInContext('JSON.stringify(added)',context))};
+  return {out,rows:JSON.parse(vm.runInContext('JSON.stringify(rows)',context)),added:JSON.parse(vm.runInContext('JSON.stringify(added)',context)),notifications:JSON.parse(vm.runInContext('JSON.stringify(notifications)',context))};
 }
 const contract=(id,overrides={})=>({ID:id,Contract_Name:'Other Name',Contract_Type:'ACQ (PSA)',Work_Module:'Legal',Proforma:null,WBW_Point_Person:null,...overrides});
 for(const type of ['PSA','LOI']){
   const created=submit({type,owners:[{ID:'11'},{ID:'12'}]});
   assert.equal(created.out.success,true);
   assert.equal(created.added.length,1);
+  assert.deepEqual(created.notifications,[['900','']],'One Contract notification on creation.');
   assert.equal(created.added[0].Proforma,'100');
   assert.deepEqual(created.added[0].Owner,['11','12']);
   assert.equal(created.added[0].Contract_Type,'ACQ ('+type+')');
   const renamed=submit({type,pfName:'Renamed Source',owners:[{ID:'11'},{ID:'12'}],rows:[contract('201',{Contract_Type:'ACQ ('+type+')',Proforma:'100',Owner:[{ID:'10'},{ID:'11'}]})]});
   assert.equal(renamed.out.contractId,'201','Renaming the source or Contract does not create another Contract.');
   assert.equal(renamed.added.length,0);
+  assert.deepEqual(renamed.notifications,[],'A retried handoff does not announce the Contract again.');
   assert.equal(renamed.rows[0].Proforma,'100');
   assert.deepEqual(renamed.rows[0].Owner,['10','11','12']);
 }
