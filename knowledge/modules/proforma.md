@@ -1530,3 +1530,9 @@ restoring the two previous function bodies if a Creator rollback is needed.
 ## Past Project Start Date
 
 Saving an editable Pro Forma with a Project Start before the current month opens a warning before any Creator write. The current month follows the same local calendar used by the editor. Dismiss keeps the draft and current tab. Save With This Date acknowledges the shown month for that save attempt. Edit Start Date opens Project Schedule and focuses Project Start. The widget compares whole months because the schedule starts on the first of the month. The existing Estimated Purchase Date field and native save path carry the chosen date.
+
+## Land Sale Installment Editing (1.80.169)
+
+Committing Sale Installments updates the draft grid. Add Installment appends a row and updates the count. The editor fills missing rows when an editable Pro Forma already has a Land Sale amount and a larger saved count. Retained rows keep their dates and allocations when adding rows. New rows split any unallocated amount, with the final row taking the rounding remainder. Changes persist through Save Pro Forma.
+
+The affected data uses Add_Pro_Forma.Land_Sale, Add_Pro_Forma.Sale_Installments and the existing Land_Installments sale rows. The existing save function and API contract apply. The release requires the widget Pages deployment. Rollback uses Production widget version 1.80.168.

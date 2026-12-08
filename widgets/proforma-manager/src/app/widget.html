@@ -8,27 +8,27 @@
 <script src="runtime-context.js"></script>
 <script src="creator-data.js"></script>
 <script src="pf-controller.js"></script>
-<script src="pf-save-verification.js?v=1.80.168"></script>
-<script src="pf-save-audit.js?v=1.80.168"></script>
-<script src="pf-input-rules.js?v=1.80.168"></script>
-<script src="pf-input-validation.js?v=1.80.168"></script>
-<script src="pf-progress.js?v=1.80.168"></script>
+<script src="pf-save-verification.js?v=1.80.169"></script>
+<script src="pf-save-audit.js?v=1.80.169"></script>
+<script src="pf-input-rules.js?v=1.80.169"></script>
+<script src="pf-input-validation.js?v=1.80.169"></script>
+<script src="pf-progress.js?v=1.80.169"></script>
 <script src="phase-sales-engine.js"></script>
 <script src="phase-month-picker.js"></script>
-<script src="location-pickers.js?v=1.80.168" defer></script>
-<link rel="stylesheet" href="location-pickers.css?v=1.80.168">
-<link rel="stylesheet" href="interaction-motion.css?v=1.80.168">
-<script src="interaction-motion.js?v=1.80.168"></script>
-<script src="interaction-surfaces.js?v=1.80.168"></script>
-<script src="number-edit-commit.js?v=1.80.168"></script>
-<script src="number-transitions.js?v=1.80.168"></script>
-<script src="number-views.js?v=1.80.168"></script>
-<link rel="stylesheet" href="number-transitions.css?v=1.80.168">
+<script src="location-pickers.js?v=1.80.169" defer></script>
+<link rel="stylesheet" href="location-pickers.css?v=1.80.169">
+<link rel="stylesheet" href="interaction-motion.css?v=1.80.169">
+<script src="interaction-motion.js?v=1.80.169"></script>
+<script src="interaction-surfaces.js?v=1.80.169"></script>
+<script src="number-edit-commit.js?v=1.80.169"></script>
+<script src="number-transitions.js?v=1.80.169"></script>
+<script src="number-views.js?v=1.80.169"></script>
+<link rel="stylesheet" href="number-transitions.css?v=1.80.169">
 <script src="budget-transfer-model.js?v=1.80.61"></script>
-<script src="budget-transfer-ui.js?v=1.80.168"></script>
-<link rel="stylesheet" href="budget-transfer.css?v=1.80.168">
-<script src="comments.js?v=1.80.168"></script>
-<link rel="stylesheet" href="comments.css?v=1.80.168">
+<script src="budget-transfer-ui.js?v=1.80.169"></script>
+<link rel="stylesheet" href="budget-transfer.css?v=1.80.169">
+<script src="comments.js?v=1.80.169"></script>
+<link rel="stylesheet" href="comments.css?v=1.80.169">
 <link rel="stylesheet" href="phase-month-picker.css">
 <style>
 /* ── TOKENS ── matches Budget Manager chrome ── */
@@ -139,6 +139,7 @@ button,input,select,textarea{font-family:inherit}
 .btn.danger{border-color:#e3aeae;background:#fff;color:#a61b1b;font-weight:750}
 .btn.danger:hover{border-color:#cf8b8b;background:#fff1f1;color:#8f1111}
 .btn:disabled{opacity:.5;pointer-events:none}
+#btnAddSaleInstallment{margin-top:8px;font-size:14px}
 .btn.sm{padding:4px 10px;font-size:11px}
 
 /* ── LIST VIEW ── */
@@ -1877,8 +1878,8 @@ html[data-lm-modal-layout="proforma-manager"] #confirmModal.start-date-warning .
 .pf-attachment-modal[hidden]{display:none}.pf-attachment-modal{position:fixed;inset:0;z-index:9400;display:grid;place-items:center;background:rgba(11,25,46,.45);backdrop-filter:blur(2px);padding:18px}.pf-attachment-modal-dialog{position:relative;width:min(940px,100%);max-height:90vh;display:flex;flex-direction:column;background:#fff;border-radius:14px;border-top:4px solid #285b97;box-shadow:0 24px 70px rgba(9,29,57,.3);overflow:hidden}.pf-attachment-modal-panel{min-height:0;overflow:auto}.pf-attachment-modal .sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.pf-attachment-modal .pf-attachment-card-head{position:sticky;top:0;z-index:1;padding-right:66px}.pf-attachment-modal .pf-attachment-record-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf-attachment-modal-close{position:absolute;right:18px;top:15px;z-index:2;width:32px;height:32px;box-sizing:border-box;padding:0;display:grid;place-items:center;background:#f8fafc;border:1px solid #cbd9eb;border-radius:9px;color:#94a3b8;cursor:pointer}.pf-attachment-modal-close svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.pf-attachment-modal-close:hover{background:#eef2f8}.pf-attachment-modal-close:focus-visible{outline:2px solid #2563eb;outline-offset:2px}.pf-attachment-modal-close:disabled{opacity:.45;cursor:wait}
 </style>
 <link rel="stylesheet" href="report-layout.css?v=1.77.1">
-<script src="success-feedback.js?v=1.80.168"></script>
-<link rel="stylesheet" href="modal-layout.css?v=1.80.168">
+<script src="success-feedback.js?v=1.80.169"></script>
+<link rel="stylesheet" href="modal-layout.css?v=1.80.169">
 </head>
 <body>
 
@@ -2297,7 +2298,7 @@ html[data-lm-modal-layout="proforma-manager"] #confirmModal.start-date-warning .
 <script>
 (function(){
 "use strict";
-var PFW_VERSION="1.80.168";
+var PFW_VERSION="1.80.169";
 /* ════════════════════════════════════════════════════════════
    CONFIG — report/form link names (edit here if yours differ)
    ════════════════════════════════════════════════════════════ */
@@ -4169,17 +4170,52 @@ function regenPurchaseInstallments(m){
       Date1: m.purchaseDate? ymToCreator(ymAdd(m.purchaseDate,i-1)) : "" });
   }
 }
-function regenSaleInstallments(m){
-  var n=intN(m.Sale_Installments); m.saleInstallments=[];
-  if(!(n>0) || !hasVal(m.Land_Sale)) return;
-  var ls=round2(num(m.Land_Sale)), runSum=0;
-  for(var i=1;i<=n;i++){
-    var cost=(i===n)? round2(ls-runSum) : round2(ls/n);
-    runSum=round2(runSum+cost);
-    m.saleInstallments.push({ ID:null, Installment:String(i), Month1:String(i),
-      Percent1:round2(100/n).toString(), Cost:cost.toString(), Type1:"Sale",
-      Date1: m.purchaseDate? ymToCreator(ymAdd(m.purchaseDate,i-1)) : "" });
+/* Bound client-side row generation before building the installment grid. */
+var PF_MAX_SALE_INSTALLMENTS=1200;
+function saleInstallmentCount(value){
+  var raw=stripNumberGroups(value);
+  if(raw&&!/^[+-]?\d+(?:\.0*)?$/.test(raw))return null;
+  var count=Number(raw);
+  return Number.isInteger(count)&&count>=0&&count<=PF_MAX_SALE_INSTALLMENTS ? count : null;
+}
+function resizeSaleInstallments(m, count){
+  var list=m.saleInstallments;
+  if(count===null || count===list.length)return false;
+  var keep=count<list.length ? Math.max(0,count-1) : list.length;
+  if(count<list.length)list.length=count;
+  var total=round2(num(m.Land_Sale)), remainder=total;
+  var percent=100, lastMonth=0, lastInstallment=0;
+  list.slice(0,keep).forEach(function(row){
+    remainder=round2(remainder-num(row.Cost));
+    percent=round2(percent-num(row.Percent1));
+    lastMonth=Math.max(lastMonth,intN(row.Month1));
+    lastInstallment=Math.max(lastInstallment,intN(row.Installment));
+  });
+  /* An overallocated saved schedule needs a user correction, even when adding a row. */
+  if(count>list.length){
+    remainder=total<0?Math.min(0,remainder):Math.max(0,remainder);
+    percent=Math.max(0,percent);
   }
+  for(var i=keep;i<count;i++){
+    var row=list[i];
+    if(!row){
+      var month=++lastMonth;
+      row={ID:null, Installment:String(++lastInstallment), Month1:String(month), Type1:"Sale",
+        Date1:m.purchaseDate?ymToCreator(ymAdd(m.purchaseDate,month-1)):""};
+      list.push(row);
+    }
+    /* Split the remaining value. The last row absorbs rounding at both precisions. */
+    var cost=round2(remainder/(count-i)), share=round2(percent/(count-i));
+    row.Cost=hasVal(m.Land_Sale)?String(cost):"";
+    row.Percent1=String(share);
+    remainder=round2(remainder-cost);
+    percent=round2(percent-share);
+  }
+  return true;
+}
+function prepareSaleInstallmentDraft(m){
+  var count=saleInstallmentCount(m.Sale_Installments);
+  return canSavePf(m)&&!isInputLocked(m)&&num(m.Land_Sale)!==0&&count>m.saleInstallments.length&&resizeSaleInstallments(m,count);
 }
 function modelToCalc(m){
   m.Land_Cost = num(m.Land_Cost_Acre)*num(m.Total_Acres);
@@ -8633,9 +8669,10 @@ function openEdit(pfId,initialPane){
   return loadDetail(pfId).then(function(det){
     if(navigation!==S.navigationGeneration)return false;
     var model=recordToModel(rec, det);
-    /* Opening does not write or mark the record dirty. Missing phase inputs stay blank. */
+    /* Repair missing sale rows in the draft. They persist only with Save Pro Forma. */
+    var saleDraftRepaired=prepareSaleInstallmentDraft(model);
     phaseSalesPrepareDraft(model);
-    S.ed={ id:pfId, isNew:false, model:model, calc:modelToCalc(model), pane:(initialPane||"gen"), addlTab:"CONSTRUCTION", dirty:false, errors:{}, loi:null, loiDirty:false, loiLoading:null, loiLoadError:"" };
+    S.ed={ id:pfId, isNew:false, model:model, calc:modelToCalc(model), pane:(initialPane||"gen"), addlTab:"CONSTRUCTION", dirty:saleDraftRepaired, errors:{}, loi:null, loiDirty:false, loiLoading:null, loiLoadError:"" };
     syncPersistentRecordHeader(rec,model,S.ed.calc);
     document.getElementById("edTitle").textContent="Edit Pro Forma — "+(model.Name||"");
     S.ed._loadBalChecked=false; S.ed._balKey=""; renderEdit(); showView("vEdit"); syncRecordUrl(pfId,(initialPane==="approvals")?"approvals":"edit"); loadPfComments(pfId,false).catch(function(){syncPfCommentButton();}); recalcLive(); fillEdSwitch(); updateDirtyChip(); if(S.ed.pane==='loi')ensureLOIWorksheet(S.ed.id); setTimeout(function(){ calcDiag("load"); },400);
@@ -8769,7 +8806,7 @@ function inputF(key, opts){
   var m=S.ed.model, v=m[key]==null?"":m[key];
   var numeric=opts.type==="number";
   return '<input data-k="'+key+'"'+(opts.cls?' class="'+esc(opts.cls)+'"':'')+' type="'+(numeric?"text":(opts.type||"text"))+'"'+(numeric?' data-number-format="1" inputmode="decimal"':'')+' value="'+esc(numeric?inFmtN(v):v)+'"'
-    +(opts.ph?' placeholder="'+esc(opts.ph)+'"':'')+(opts.ro?" readonly":"")
+    +(opts.label?' aria-label="'+esc(opts.label)+'"':"")+(opts.ph?' placeholder="'+esc(opts.ph)+'"':'')+(opts.ro?" readonly":"")
     +(opts.step?' step="'+opts.step+'"':'')+' autocomplete="off"/>';
 }
 function selectF(key, choices, allowBlank){
@@ -10380,9 +10417,10 @@ function paneLand(){
     +'<div style="clear:both;height:0"></div><div class="curve-total" id="purchPill" style="display:none;width:max-content"></div>'
     +'<div class="hint" style="margin-top:6px;color:var(--muted)"></div></div>'
     +'<div class="sect-head">Land Sale (optional)</div><div class="sect-body"><div class="fgrid" style="margin-bottom:12px">'
-    +fld("Land Sale", inputF("Land_Sale",{type:"number",step:"0.01",cls:hasSaleCount&&!hasLandSale?"need-next":""}))
-    +fld("Sale Installments", inputF("Sale_Installments",{type:"number",cls:hasLandSale&&!hasSaleCount?"need-next":""}))
+    +fld("Land Sale", inputF("Land_Sale",{type:"number",step:"0.01",label:"Land Sale",cls:hasSaleCount&&!hasLandSale?"need-next":""}))
+    +fld("Sale Installments", inputF("Sale_Installments",{type:"number",label:"Sale Installments",cls:hasLandSale&&!hasSaleCount?"need-next":""}))
     +'</div><div id="gridSale">'+instGrid("sale")+'</div>'
+    +'<button type="button" class="btn" id="btnAddSaleInstallment"'+(!canSavePf(m)||isInputLocked(m)||m.saleInstallments.length>=PF_MAX_SALE_INSTALLMENTS?' disabled':'')+'>Add Installment</button>'
     +'<div style="clear:both;height:0"></div><div class="curve-total" id="salePill" style="display:none;width:max-content"></div></div>';
 }
 function panePid(){
@@ -10744,8 +10782,10 @@ function trueUpInstallments(m, kind, editedIdx){
 }
 function rescalePurchaseToLandCost(m){
   var lc=num(m.Land_Cost_Acre)*num(m.Total_Acres);
-  var list=m.purchaseInstallments;
-  if(!list.length || !(lc>0)) return;
+  if(lc>0)rescaleInstallmentCosts(m.purchaseInstallments,lc);
+}
+function rescaleInstallmentCosts(list, target){
+  if(!list.length)return;
   var oldSum=list.reduce(function(a,r){return a+num(r.Cost);},0);
   var n=list.length;
   var shares=list.map(function(r){
@@ -10753,15 +10793,15 @@ function rescalePurchaseToLandCost(m){
     if(oldSum>0) return num(r.Cost)/oldSum;
     return 1/n;
   });
-  var shareSum=shares.reduce(function(a,v){return a+v;},0)||1;
+  var shareSum=shares.reduce(function(a,v){return a+v;},0);
   list.forEach(function(r,i){
-    var sh=shares[i]/shareSum;
+    var sh=shareSum?shares[i]/shareSum:1/n;
     r.Percent1=round2(sh*100).toString();
-    r.Cost=round2(sh*lc).toString();
+    r.Cost=round2(sh*target).toString();
   });
   var sumNow=list.reduce(function(a,r){return a+num(r.Cost);},0);
   var lastR=list[n-1];
-  lastR.Cost=round2(num(lastR.Cost)+(lc-sumNow)).toString();
+  lastR.Cost=round2(num(lastR.Cost)+(target-sumNow)).toString();
 }
 function syncInstallmentDates(){
   var m=S.ed.model;
@@ -11029,15 +11069,13 @@ function wireEditInputs(){
     var isMoney=t.classList.contains("money");
     var val=isMoney? stripMoney(t.value) : t.value;
     var hk=t.getAttribute("data-k");
+    /* Commit the whole count on change. An intermediate digit must never resize the draft. */
+    if(hk==="Sale_Installments"||hk==="Land_Sale")return;
     S.ed.dirty=true; updateDirtyChip();
     if(hk){
       m[hk]=val;
       if(PF_WHOLE_HEADER[hk] && invalidWholeNumber(val)){ updateTabWarnings(); return; }
       if(hk==="Purchase_Installments"){ regenPurchaseInstallments(m); rerenderPane("land"); }
-      if(hk==="Sale_Installments" || hk==="Land_Sale"){
-        if(hk==="Sale_Installments") { regenSaleInstallments(m); rerenderPane("land"); }
-        if(hk==="Land_Sale" && intN(m.Sale_Installments)>0){ regenSaleInstallments(m); rerenderPane("land"); }
-      }
       if(hk==="Land_Cost_Acre"||hk==="Total_Acres"){
         syncDerivedLoiFields(m);
         rescalePurchaseToLandCost(m);
@@ -11092,6 +11130,27 @@ function wireEditInputs(){
     if(e.target.hasAttribute&&e.target.hasAttribute("data-pf-appr-note"))return;
     PFTransport.noteDraft();
     var t=e.target,m=S.ed&&S.ed.model;
+    var saleKey=t.getAttribute("data-k");
+    if(saleKey==="Sale_Installments"||saleKey==="Land_Sale"){
+      if(!canSavePf(m)||isInputLocked(m))return;
+      m[saleKey]=stripNumberGroups(t.value)||"0";
+      var count=saleInstallmentCount(m.Sale_Installments), resized=false;
+      if(saleKey==="Sale_Installments"){
+        resized=resizeSaleInstallments(m,count);
+      }else if(num(m.Land_Sale)!==0 && !LMPFInputValidation.record("Add_Pro_Forma",m,["Land_Sale"],stripMoney).length){
+        if(count>m.saleInstallments.length)resized=resizeSaleInstallments(m,count);
+        else {
+          rescaleInstallmentCosts(m.saleInstallments,num(m.Land_Sale));
+          var rows=m.saleInstallments;
+          if(rows.length){
+            var priorShare=rows.slice(0,-1).reduce(function(sum,row){return sum+num(row.Percent1);},0);
+            rows[rows.length-1].Percent1=String(round2(100-priorShare));
+          }
+        }
+      }
+      refreshSaleInstallments(resized);
+      return;
+    }
     if(t&&t.getAttribute&&t.getAttribute("data-ps-k")){
       if(!canSavePf(m)||isInputLocked(m))return;
       if(t.getAttribute("data-ps-k")!=="Total_Lots" && phaseSalesSharedLocked(m,+t.getAttribute("data-ps-i")))return;
@@ -11349,6 +11408,16 @@ function wireEditInputs(){
     }
     if(e.target.closest&&e.target.closest("#btnAddLotMix")){addLotMixRow();return;}
     if(e.target.closest&&e.target.closest("#btnAddPid")){addPidRow();return;}
+    if(e.target.closest&&e.target.closest("#btnAddSaleInstallment")){
+      if(!canSavePf(m)||isInputLocked(m))return;
+      var nextCount=saleInstallmentCount(m.saleInstallments.length+1);
+      if(!resizeSaleInstallments(m,nextCount))return;
+      m.Sale_Installments=String(nextCount);
+      document.querySelector('[data-k="Sale_Installments"]').value=inFmtN(nextCount);
+      refreshSaleInstallments(true);
+      var month=document.querySelector('tr[data-kind="sale"][data-i="'+(nextCount-1)+'"] [data-ik="Month1"]');
+      if(month)month.focus();
+    }
   };
   host.addEventListener("change",function(e){ formatNumericInput(e.target); });
   formatNumericInputs(host);
@@ -11395,6 +11464,25 @@ function rerenderPane(p){
   formatNumericInputs(pane);
   if(prevScroll!=null){ var sw2=pane.querySelector('.sub-wrap'); if(sw2) sw2.scrollTop=prevScroll; }
 }
+function refreshSaleInstallments(resized){
+  var m=S.ed.model, grid=document.getElementById("gridSale");
+  if(resized){
+    grid.innerHTML=instGrid("sale");
+    formatNumericInputs(grid);
+  }else{
+    rerenderGridValues("sale");
+  }
+  var amount=document.querySelector('[data-k="Land_Sale"]');
+  var count=document.querySelector('[data-k="Sale_Installments"]');
+  var hasAmount=num(m.Land_Sale)!==0;
+  var hasCount=saleInstallmentCount(m.Sale_Installments)>0||m.saleInstallments.length>0;
+  amount.classList.toggle("need-next",hasCount&&!hasAmount);
+  count.classList.toggle("need-next",hasAmount&&!hasCount);
+  document.getElementById("btnAddSaleInstallment").disabled=m.saleInstallments.length>=PF_MAX_SALE_INSTALLMENTS;
+  S.ed.dirty=true;
+  updateDirtyChip();
+  recalcLive();
+}
 function rerenderGridValues(kind){
   var m=S.ed.model;
   var list = kind==="purchase"?m.purchaseInstallments : m.saleInstallments;
@@ -11402,6 +11490,8 @@ function rerenderGridValues(kind){
     var r=list[+tr.getAttribute("data-i")]; if(!r) return;
     var c=tr.querySelector('input[data-ik="Cost"]');
     if(c && document.activeElement!==c) c.value=inFmt$(r.Cost);
+    var percent=kind==="sale"&&tr.querySelector('input[data-ik="Percent1"]');
+    if(percent&&document.activeElement!==percent)percent.value=inFmtN(r.Percent1);
   });
 }
 
@@ -11494,6 +11584,9 @@ function validateModel(m){
   }
   /* land sale + sale installments: both or neither, totals match */
   var hasLS=hasVal(m.Land_Sale)&&num(m.Land_Sale)!==0, hasSI=m.saleInstallments.length>0;
+  if(saleInstallmentCount(m.Sale_Installments)===null && !invalidWholeNumber(m.Sale_Installments)){
+    err("land","Sale Installments must be between 0 and "+PF_MAX_SALE_INSTALLMENTS+".");
+  }
   if(hasLS && !hasSI) err("land","Land Sale is set — add sale installments.");
   if(!hasLS && hasSI) err("land","Sale installments exist but Land Sale is empty.");
   if(hasLS && hasSI){
