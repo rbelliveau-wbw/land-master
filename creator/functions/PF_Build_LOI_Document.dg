@@ -570,6 +570,23 @@
                 }
                 else
                 {
+                    if(moneyField == "Amount_per_Acre_Written")
+                    {
+                        titleWords = List();
+                        for each  moneyWord in moneyWholeWords.toLowerCase().toList(" ")
+                        {
+                            titleParts = List();
+                            for each  moneyPart in moneyWord.toList("-")
+                            {
+                                if(moneyPart.length() > 0)
+                                {
+                                    titleParts.add(moneyPart.subString(0,1).toUpperCase() + moneyPart.subString(1,moneyPart.length()));
+                                }
+                            }
+                            titleWords.add(titleParts.toString("-"));
+                        }
+                        moneyWholeWords = titleWords.toString(" ");
+                    }
                     if(moneyCentsText == "00")
                     {
                         moneyCentsText = "NO";
@@ -578,6 +595,37 @@
                 }
             }
             mergeRow.put(moneyField,moneyWritten);
+        }
+        // Optional LOI-only fields keep existing Writer and PSA templates compatible.
+        if(agreementType == "LOI")
+        {
+            mergeRow.put("LOI_Salutation",if(rAuthSigner == "",mSeller,rAuthSigner));
+            responseText = "[MISSING: Response Date]";
+            if(vResponse != null)
+            {
+                responseText = vResponse.toString("MMMM d, yyyy");
+            }
+            mergeRow.put("LOI_Response_Date_Text",responseText);
+            mergeRow.put("LOI_Acquisition_Contact",if(vAcqEmail == "","[MISSING: Acquisition Contact]",vAcqEmail));
+            extensionClause = "[MISSING: Extension Terms]";
+            if(vExt != null)
+            {
+                if(vExt == 0)
+                {
+                    extensionClause = "The Feasibility Period may not be extended, unless otherwise agreed to by the Parties.";
+                }
+                else if(vExt > 0 && vDaysExt != null && vDaysExt > 0 && vAmtExt != null)
+                {
+                    extensionClause = "The Feasibility Period may be extended for " + vExt.toWords("en-us") + " (" + vExt.toString() + ") " + if(vExt == 1,"period","periods") + " of " + vDaysExt.toWords("en-us") + " (" + vDaysExt.toString() + ") calendar " + if(vDaysExt == 1,"day","days") + " each, upon (a) written notice prior to the end of the then current Feasibility Period, and (b) payment of an additional " + vAmtExt.toDecimal().text("$#,##0.00") + " for each such extension used, to the Escrow Agent. Extension deposits shall be refundable and shall be applied to the Purchase Price to be paid at Closing.";
+                }
+            }
+            mergeRow.put("LOI_Extension_Clause",extensionClause);
+            closingExtensionText = "";
+            if(vExt != null && vExt > 0)
+            {
+                closingExtensionText = ", as it may be extended";
+            }
+            mergeRow.put("LOI_Closing_Extension_Text",closingExtensionText);
         }
         fileBaseName = ifnull(pf.Name,"Proforma").replaceAll("[^A-Za-z0-9 _-]","").trim().replaceAll(" +","_") + "_" + agreementType + "_" + zoho.currentdate.toString("yyyyMMdd");
         writerFieldIds = List();
