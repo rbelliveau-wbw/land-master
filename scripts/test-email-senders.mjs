@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
+import {translate} from './lib/deluge-pdf-test-runtime.mjs';
 
 const sender = 'Notifications@wbdevelopment.com';
 let checked = 0;
@@ -28,4 +30,47 @@ const legalRecordNotification = fs.readFileSync('creator/functions/notifyLegalRe
 const legalUrl = legalRecordNotification.match(/viewUrl = "([^"]+)";/)?.[1];
 assert.equal(legalUrl, 'https://creatorapp.zoho.com/wbdevelopment/land-master/#Page:Legal');
 assert.match(legalRecordNotification, /href='" \+ viewUrl \+ "'[^>]*>Open Legal<\/a>/);
+
+// Exercise the native mail decision with Creator lookup rows and a local outbox.
+const intercepted = legalRecordNotification.replace(/sendmail\s*\[[\s\S]*?subject\s*:\s*(.+)\r?\n\s*message\s*:\s*(.+)\r?\n\s*\]/, 'outbox.push([$1, $2]);');
+assert.notEqual(intercepted, legalRecordNotification, 'Fixture must intercept the only sendmail call.');
+const outbox = [];
+const context = vm.createContext({outbox});
+vm.runInContext(`
+  function ifnull(value, fallback) { return value == null ? fallback : value; }
+  function info() {}
+  String.prototype.toLong = function() { return String(this); };
+  var currentStatus = 'Proposed';
+  var thisapp = {PF_Packet_Escape(value) { return value; }};
+  function query(form, predicate) {
+    var rows = form === 'Contract'
+      ? [{ID:'100', Work_Module:'Legal', Contract_Name:'ACQ (LOI) - Fixture', Added_User:'test', Status:currentStatus},
+         {ID:'101', Work_Module:'Construction', Contract_Name:'Construction Fixture', Added_User:'test', Status:'Proposed'}]
+      : [
+        {ID:'201', Contract1:'100', Contract_Action:'Draft LOI', Work_Module:'Legal', Added_User:'test'},
+        {ID:'202', Contract1:'100', Contract_Action:'Review LOI', Work_Module:'Legal', Added_User:'test'},
+        {ID:'203', Contract1:'100', Contract_Action:'Send LOI', Work_Module:'Legal', Added_User:'test'},
+        {ID:'204', Contract1:'100', Contract_Action:'Action Added Later', Work_Module:'Legal', Added_User:'test'},
+        {ID:'205', Contract1:'100', Contract_Action:'Template', Work_Module:'Legal', Template_Action:true, Added_User:'test'},
+        {ID:'206', Contract1:'101', Contract_Action:'Construction Action', Work_Module:'Construction', Added_User:'test'}
+      ];
+    return rows.find(predicate) || {ID:null};
+  }
+`, context);
+vm.runInContext(translate(intercepted).js.replace(/\binfo (.+);/g, 'info($1);'), context);
+vm.runInContext(`
+  notifyLegalRecordAdded('100', '');
+  for (const id of ['201','202','203']) notifyLegalRecordAdded('100', id);
+  notifyLegalRecordAdded('101', '');
+  notifyLegalRecordAdded('101', '206');
+  currentStatus = 'New';
+  notifyLegalRecordAdded('100', '204');
+  notifyLegalRecordAdded('100', '205');
+  notifyLegalRecordAdded('100', '206');
+`, context);
+assert.deepEqual(outbox.map(([subject]) => subject), [
+  'Contract Added to Approval Queue | ACQ (LOI) - Fixture',
+  'Action Added | ACQ (LOI) - Fixture',
+]);
+assert.match(outbox[1][1], /Action Added Later/);
 console.log(`Application email sender checks passed (${checked} sendmail blocks).`);

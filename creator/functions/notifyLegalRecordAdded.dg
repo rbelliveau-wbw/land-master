@@ -14,9 +14,19 @@ bool notifyLegalRecordAdded(string contractId,string actionId)
 		contractName = ifnull(parent.Contract_Name,"Unnamed Contract").toString();
 		actor = ifnull(parent.Added_User,"Unknown").toString();
 		eventTitle = "Contract Added";
+		isQueuedContract = ifnull(parent.Status,"") == "Proposed";
+		if(isQueuedContract)
+		{
+			eventTitle = "Contract Added to Approval Queue";
+		}
 		detailHtml = "";
 		if(ifnull(actionId,"").trim() != "")
 		{
+			// Review groups actions on a Proposed contract under the same queue entry.
+			if(isQueuedContract)
+			{
+				return false;
+			}
 			actionRow = Contract_Actions[ID == actionId.toLong() && Contract1 == parent.ID];
 			if(actionRow.ID == null || ifnull(actionRow.Work_Module,"") == "Construction" || actionRow.Template_Action == true)
 			{
