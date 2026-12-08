@@ -8,6 +8,7 @@
   };
   var offerType = 'Offer';
   function landType(value) { return value === 'LOI' ? offerType : value; }
+  function sameOfferType(type, previous) { return landType(type) === offerType && landType(previous) === offerType; }
   function allowed(type, value) { return !value || !!(groups[type] && groups[type].indexOf(String(value)) >= 0); }
   function typesList(types) { return Array.isArray(types) ? types : [String(types || '')]; }
   function available(types, value) { return types.length > 0 && types.every(function (type) { return allowed(type, value); }); }
@@ -28,10 +29,10 @@
     });
     return html;
   }
-  function configure(select, types, clearInvalid) {
+  function configure(select, types, clearInvalid, restoreValue) {
     if (!select) return;
     types = typesList(types);
-    var current = String(select.value || '');
+    var current = String((restoreValue === undefined ? select.value : restoreValue) || '');
     if (clearInvalid && !available(types, current)) current = '';
     select.innerHTML = options(types, current);
     select.disabled = disabled(types);
@@ -51,11 +52,13 @@
     var type = landType(hasType ? String(data.Land_Type || '') : String(record.Land_Type || ''));
     if (hasType && data.Land_Type === 'LOI') data.Land_Type = type;
     var value = hasSubtype ? String(data.Subtype || '') : String(record && record.Subtype || '');
+    // An existing Offer may still have a historical Subtype. Only a transition clears it.
+    if (hasType && !hasSubtype && sameOfferType(type, record && record.Land_Type)) return data;
     // A Land Type change clears an incompatible subtype in the same native write.
     if (hasType && !hasSubtype && !allowed(type, value)) { data.Subtype = ''; value = ''; }
     var message = error(type, value);
     if (message) throw new Error(message);
     return data;
   }
-  root.LMPropertySubtypes = {landType:landType, groups:groups, values:Array.from(new Set(Object.values(groups).flat())), allowed:allowed, disabled:disabled, options:options, configure:configure, error:error, prepare:prepare};
+  root.LMPropertySubtypes = {landType:landType, sameOfferType:sameOfferType, groups:groups, values:Array.from(new Set(Object.values(groups).flat())), allowed:allowed, disabled:disabled, options:options, configure:configure, error:error, prepare:prepare};
 })(typeof window === 'undefined' ? globalThis : window);

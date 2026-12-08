@@ -4,24 +4,24 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Land Master</title>
-<script src="https://static.zohocdn.com/creator/widgets/version/2.0/widgetsdk-min.js?v=8.17.34"></script>
+<script src="https://static.zohocdn.com/creator/widgets/version/2.0/widgetsdk-min.js?v=8.17.35"></script>
 <script src="runtime-context.js"></script>
 <script src="creator-data.js"></script>
 <script>LMData.configure({maxRequestsPerMinute:45,readRetryOnThrottle:true});</script>
 <script src="land-data.js"></script>
-<script src="mass-update.js?v=8.17.34"></script>
-<script src="mass-update-ui.js?v=8.17.34"></script>
-<script src="property-workspace.js?v=8.17.34"></script>
-<link rel="stylesheet" href="property-workspace.css?v=8.17.34">
-<link rel="stylesheet" href="searchable-pickers.css?v=8.17.34">
-<script src="searchable-pickers.js?v=8.17.34" defer></script>
-<script src="property-subtypes.js?v=8.17.34"></script>
-<script src="property-lots.js?v=8.17.34"></script>
-<link rel="stylesheet" href="lot-import.css?v=8.17.34">
-<link rel="stylesheet" href="spreadsheet-import.css?v=8.17.34">
-<script src="spreadsheet-import.js?v=8.17.34"></script>
-<script src="lot-import-batch.js?v=8.17.34"></script>
-<script src="lot-import.js?v=8.17.34"></script>
+<script src="mass-update.js?v=8.17.35"></script>
+<script src="mass-update-ui.js?v=8.17.35"></script>
+<script src="property-workspace.js?v=8.17.35"></script>
+<link rel="stylesheet" href="property-workspace.css?v=8.17.35">
+<link rel="stylesheet" href="searchable-pickers.css?v=8.17.35">
+<script src="searchable-pickers.js?v=8.17.35" defer></script>
+<script src="property-subtypes.js?v=8.17.35"></script>
+<script src="property-lots.js?v=8.17.35"></script>
+<link rel="stylesheet" href="lot-import.css?v=8.17.35">
+<link rel="stylesheet" href="spreadsheet-import.css?v=8.17.35">
+<script src="spreadsheet-import.js?v=8.17.35"></script>
+<script src="lot-import-batch.js?v=8.17.35"></script>
+<script src="lot-import.js?v=8.17.35"></script>
 <style>
 /* ── TOKENS ── aligned with Pro Forma Manager ── */
 :root{
@@ -452,15 +452,15 @@ tr.ghead:hover td{background:#edf2f9}
 #bulkResults [data-state="unknown"]>span{color:var(--amber)}
 #bulkModal .bulk-actions{flex-shrink:0;flex-wrap:wrap}
 </style>
-<script src="success-feedback.js?v=8.17.34"></script>
-<link rel="stylesheet" href="interaction-motion.css?v=8.17.34">
-<script src="interaction-motion.js?v=8.17.34"></script>
-<script src="interaction-surfaces.js?v=8.17.34"></script>
-<script src="number-edit-commit.js?v=8.17.34"></script>
-<script src="number-transitions.js?v=8.17.34"></script>
-<script src="number-surfaces.js?v=8.17.34"></script>
-<link rel="stylesheet" href="number-transitions.css?v=8.17.34">
-<link rel="stylesheet" href="modal-layout.css?v=8.17.34">
+<script src="success-feedback.js?v=8.17.35"></script>
+<link rel="stylesheet" href="interaction-motion.css?v=8.17.35">
+<script src="interaction-motion.js?v=8.17.35"></script>
+<script src="interaction-surfaces.js?v=8.17.35"></script>
+<script src="number-edit-commit.js?v=8.17.35"></script>
+<script src="number-transitions.js?v=8.17.35"></script>
+<script src="number-surfaces.js?v=8.17.35"></script>
+<link rel="stylesheet" href="number-transitions.css?v=8.17.35">
+<link rel="stylesheet" href="modal-layout.css?v=8.17.35">
 </head>
 <body>
 
@@ -632,7 +632,7 @@ tr.ghead:hover td{background:#edf2f9}
    ============================================================ */
 
 var CFG = {
-  version: "8.17.34-LAZY-CORE",
+  version: "8.17.35-LAZY-CORE",
   pageSize: 200,
   tablePageSize: 100,
   maxPages: 50,
@@ -1328,7 +1328,7 @@ function recheckTakedownSave(key){
   return readTakedownSave(review,generation,true).then(function(row){if(takedownSaveStore()[key]!==review)return false;landCreatedRow('takedown',row);delete takedownSaveStore()[key];if(sameEditor()){recoveredEditor=true;S.editorId=review.id;S.editorNew=false;S.editorDraft=null;S.panelDirty=false;}S.tableRefreshPending=true;setStatus('ok','Saved schedule verified');showToast('Takedown schedule saved.','ok');return true;}).catch(function(error){review.message=errMeta(error);setStatus('err','Schedule save still needs review');diag('Schedule save verification failed',{recordId:review.id,error:error});return false;}).then(function(result){review.checking=false;updatePanelActionState();if(result&&recoveredEditor&&S.modalOpen&&token===S.navigationToken)renderPanel();return result;});
 }
 function lookupLabel(kind,id){var o=lookupOptions(kind);for(var i=0;i<o.length;i++)if(String(o[i].id)===String(id))return o[i].label;return'';}
-function applyLocalField(rec,field,ftype,raw,kind){if(ftype==='lookup'){rec[field]=raw?{ID:String(raw),display_value:lookupLabel(kind,raw)}:[];}else if(ftype==='multilookup'){rec[field]=(raw||[]).map(function(id){return{ID:String(id),display_value:lookupLabel(kind,id)};});}else if(ftype==='date')rec[field]=raw?toZohoDate(raw):'';else if(ftype==='textarea')rec[field]=nlToBr(raw);else if(ftype==='url')rec[field]=normalizeWebUrl(raw)||String(raw||'').trim();else rec[field]=String(raw);if(field==='Land_Type'&&!LMPropertySubtypes.allowed(rec.Land_Type,rec.Subtype))rec.Subtype='';}
+function applyLocalField(rec,field,ftype,raw,kind){var updateSubtype=field==='Land_Type'&&!LMPropertySubtypes.sameOfferType(raw,rec.Land_Type);if(ftype==='lookup'){rec[field]=raw?{ID:String(raw),display_value:lookupLabel(kind,raw)}:[];}else if(ftype==='multilookup'){rec[field]=(raw||[]).map(function(id){return{ID:String(id),display_value:lookupLabel(kind,id)};});}else if(ftype==='date')rec[field]=raw?toZohoDate(raw):'';else if(ftype==='textarea')rec[field]=nlToBr(raw);else if(ftype==='url')rec[field]=normalizeWebUrl(raw)||String(raw||'').trim();else rec[field]=String(raw);if(updateSubtype&&!LMPropertySubtypes.allowed(rec.Land_Type,rec.Subtype))rec.Subtype='';}
 function performExternalMappingOperation(op,subdivisionId){if(op.kind==='create')return createRecord('externalMapping',{Subdivision1:String(subdivisionId),External_System:op.row.system,External_Code:op.row.code},function(row){landCreatedRow('externalMapping',row);op.row.id=row.ID;op.row.key='id-'+row.ID;op.row.isNew=false;op.row.originalSystem=String(row.External_System||'');op.row.originalCode=String(row.External_Code||'');renderCounts();}).then(function(resp){var id=S.demo?extractRecordId(resp):landCreatedRecordId(resp);if(!id){op.row.isNew=false;op.row.originalSystem=op.row.system;op.row.originalCode=op.row.code;if(S.mappingDraft){S.mappingDraft.refreshCreated=true;S.mappingDraft.rows=S.mappingDraft.rows.filter(function(row){return row!==op.row;});}return;}if(id){S.externalMappings.push({ID:id,Subdivision1:{ID:String(subdivisionId),display_value:lookupLabel('subdivision',subdivisionId)},External_System:op.row.system,External_Code:op.row.code});op.row.id=id;op.row.key='id-'+id;op.row.isNew=false;op.row.originalSystem=op.row.system;op.row.originalCode=op.row.code;}});if(op.kind==='update')return updateRecord(op.row.id,op.data,'All_External_System_Mappings').then(function(){var rec=recordFor('externalMapping',op.row.id);if(rec){rec.External_System=op.row.system;rec.External_Code=op.row.code;}op.row.originalSystem=op.row.system;op.row.originalCode=op.row.code;});return deleteRecord('externalMapping',op.row.id).then(function(){S.externalMappings=S.externalMappings.filter(function(r){return String(r.ID)!==String(op.row.id);});if(S.mappingDraft)S.mappingDraft.rows=S.mappingDraft.rows.filter(function(r){return r!==op.row;});});}
 function finishExternalMappingSave(message,isError){var refreshCreated=S.mappingDraft&&S.mappingDraft.refreshCreated;if(S.mappingDraft)delete S.mappingDraft.refreshCreated;if(!isError)S.mappingDraft=null;S.panelSaving=false;renderPanel();setStatus(isError?'err':'ok',isError?'Mapping save failed':(S.demo?'Demo (local only)':'Saved'));if($("panelMsg"))$("panelMsg").textContent=message;updatePanelActionState();if(refreshCreated)refreshLandCreatedCollection('externalMapping');return Promise.resolve();}
 function saveExternalMappings(){if(!allowTableEdit()||S.panelSaving||landCreateReviewForEditor()||!externalMappingDraftHasChanges()){updatePanelActionState();return false;}var d=S.mappingDraft,ops=[];d.rows.forEach(function(r){if(r.isNew&&!r.removed)ops.push({kind:'create',row:r});else if(!r.isNew&&r.removed)ops.push({kind:'delete',row:r});else if(!r.isNew&&(r.system!==r.originalSystem||r.code!==r.originalCode)){var data={};if(r.system!==r.originalSystem)data.External_System=r.system;if(r.code!==r.originalCode)data.External_Code=r.code;ops.push({kind:'update',row:r,data:data});}});if(!ops.length)return;S.panelSaving=true;updatePanelActionState();setStatus('warn','Saving mapping changes…');if($("panelMsg"))$("panelMsg").textContent='Saving '+ops.length+' staged change'+(ops.length===1?'':'s')+'…';var completed=0;function step(i){if(i>=ops.length){diag('External mapping batch saved',{subdivisionId:d.subdivisionId,operations:ops.map(function(x){return x.kind;})},true);return finishExternalMappingSave('',false);}return performExternalMappingOperation(ops[i],d.subdivisionId).then(function(){completed++;return step(i+1);});}step(0).catch(function(err){var failed=ops[completed],permissionDenied=!!(failed&&failed.kind==='create'&&errorResponseCode(err)==='2899');diag(permissionDenied?'External mapping create permission denied':'External mapping batch save failed',{subdivisionId:d.subdivisionId,completed:completed,total:ops.length,operation:failed&&failed.kind,error:err});finishExternalMappingSave('',true);});}
@@ -1368,8 +1368,14 @@ function inheritSubdivisionTerritory(data,rec,isNew){
   data.Territory=territory;
   return{field:'Territory',ftype:'select',raw:territory,kind:''};
 }
-function syncPropertySubtypePanel(){if(S.editorType!=='property')return;var type=$('f_Land_Type'),subtype=$('f_Subtype');if(type&&subtype)LMPropertySubtypes.configure(subtype,type.value,true);}
-function validatePropertySubtypePanel(){if(S.editorType!=='property')return true;var type=$('f_Land_Type'),subtype=$('f_Subtype');if(!type||!subtype)return true;var message=LMPropertySubtypes.error(type.value,subtype.value);if(!message)return true;if($('panelMsg'))$('panelMsg').textContent=message;setStatus('warn','Check Subtype');var control=subtype._pickerButton||subtype;if(control.disabled)control=type._pickerButton||type;control.focus();return false;}
+function syncPropertySubtypePanel(){
+  if(S.editorType!=='property')return;
+  var type=$('f_Land_Type'),subtype=$('f_Subtype');
+  if(!type||!subtype)return;
+  var savedOffer=!S.editorNew&&LMPropertySubtypes.sameOfferType(type.value,type.getAttribute('data-original'));
+  LMPropertySubtypes.configure(subtype,type.value,!savedOffer,savedOffer?subtype.getAttribute('data-original'):undefined);
+}
+function validatePropertySubtypePanel(){if(S.editorType!=='property')return true;var type=$('f_Land_Type'),subtype=$('f_Subtype');if(!type||!subtype)return true;if(!S.editorNew&&LMPropertySubtypes.sameOfferType(type.value,type.getAttribute('data-original'))&&subtype.value===subtype.getAttribute('data-original'))return true;var message=LMPropertySubtypes.error(type.value,subtype.value);if(!message)return true;if($('panelMsg'))$('panelMsg').textContent=message;setStatus('warn','Check Subtype');var control=subtype._pickerButton||subtype;if(control.disabled)control=type._pickerButton||type;control.focus();return false;}
 function savePanel(){if(createdProjectNeedsId())return false;if(S.editorType==='takedown'&&takedownSaveReviewForEditor()){updatePanelActionState();return false;}if(landCreateReviewForEditor()){updatePanelActionState();return false;}if(!allowTableEdit()||S.coreRefreshing||S.panelLoading||S.panelSaving||(!S.editorNew&&!panelHasChanges()))return;var rec=currentEditor(),els=document.querySelectorAll('#panel .pf'),data={},changes=[];if(S.editorType==='takedown'&&!validateTakedownCadenceFields(els))return;if(S.editorType==='propertyTransfer'&&!validatePropertyTransferPanel())return;if(S.editorType==='property'&&!validatePropertySubtypePanel())return;var reqEls=document.querySelectorAll('#panel .pf[data-req]'),missingReq=[];for(var rq=0;rq<reqEls.length;rq++){var rEl=reqEls[rq],rFt=rEl.getAttribute('data-ftype')||'text',rRaw=inputRaw(rEl,rFt),rEmpty=rFt==='multilookup'?!rRaw.length:String(rRaw)==='';if(rEmpty)missingReq.push(rEl.getAttribute('data-field'));}if(missingReq.length){if($("panelMsg"))$("panelMsg").textContent=missingReq.join(' and ')+' '+(missingReq.length===1?'is':'are')+' required.';setStatus('warn','Missing required field');return;}if(S.editorNew&&S.editorType==='externalMapping'){var parentSubdivisionId=lookupId(rec.Subdivision1);if(!parentSubdivisionId){if($("panelMsg"))$("panelMsg").textContent='The parent subdivision is unavailable.';return;}data.Subdivision1=parentSubdivisionId;}for(var i=0;i<els.length;i++){var el=els[i],ft=el.getAttribute('data-ftype')||'text',raw=inputRaw(el,ft);if(ft==='ein'){raw=validateEinInput(el,$("panelMsg"));if(raw===null)return;}var orig=String(el.getAttribute('data-original')||'');if(!S.editorNew&&normalizedRaw(raw,ft)===orig)continue;var field=el.getAttribute('data-field'),kind=el.getAttribute('data-lookup')||'';var empty=ft==='multilookup'?!raw.length:String(raw)==='';if(S.editorNew&&ft==='bool'&&rec[field]===undefined)continue;if(S.editorNew&&empty)continue;data[field]=payloadValue(ft,raw);changes.push({field:field,ftype:ft,raw:raw,kind:kind});}if(S.editorType==='subdivision'){var inherited=inheritSubdivisionTerritory(data,rec,S.editorNew);if(inherited)changes.push(inherited);}if(S.editorType==='property'&&(data.Lots||rec.Lots)){var draft=propertyLotDraft(),lot=findIn(S.lots,LMPropertyLots.id(draft.Lots)),sub=lot&&findIn(S.subdivisions,lookupId(lot.Subdivision)),lotError=LMPropertyLots.error(draft,lot,sub);if(lotError){if($('panelMsg'))$('panelMsg').textContent=lotError;setStatus('warn','Check Lot Code');return;}}var stageSubs=S.editorType==='project'&&subdivisionDraftHasRows();if(!changes.length&&!stageSubs){if($("panelMsg"))$("panelMsg").textContent='Enter at least one value.';return;}S.panelSaving=true;updatePanelActionState();setStatus('warn',S.editorNew?'Creating…':'Saving…');var wasNew=S.editorNew,type=S.editorType,skipRecord=!wasNew&&!changes.length&&stageSubs;diag(wasNew?'Record create requested':(skipRecord?'Subdivision subform save requested':'Record save requested'),{type:type,recordId:S.editorId,fields:Object.keys(data)},true);var work=skipRecord?Promise.resolve(null):(type==='takedown'?saveTakedownRecord(S.editorId,data,wasNew):(wasNew?createRecord(type,data,function(row){landCreatedRow(type,row);if(S.editorNew&&S.editorType===type&&S.editorDraft===rec){Object.assign(rec,row);S.editorNew=false;S.editorDraft=null;S.editorId=row.ID;S.panelDirty=false;}renderCounts();}):updateRecord(S.editorId,data,reportForType(type))));work.then(function(resp){if(!skipRecord){if(type==='takedown'&&resp.verifiedRow)Object.assign(rec,resp.verifiedRow);else changes.forEach(function(c){applyLocalField(rec,c.field,c.ftype,c.raw,c.kind);});}if(wasNew){var id=type==='takedown'&&resp.verifiedRow?resp.verifiedRow.ID:S.demo?extractRecordId(resp):landCreatedRecordId(resp);if(!id){S.panelSaving=false;setStatus('ok',S.demo?'Demo record created':'Created');diag('Record create complete without returned ID',{type:type,response:resp},true);if(type==='project'&&stageSubs){rec._landCreatedWithoutId=true;updatePanelActionState();if($("panelMsg"))$("panelMsg").textContent='Project created. Phases are retained but were not sent because Creator did not return the project ID. Reopen the saved project before adding phases.';showToast('Project created.','ok');refreshLandCreatedCollection('project');return;}S.panelDirty=false;S.editorNew=false;closeRecordModal(true);showToast('Record created.','ok');return Promise.resolve().then(function(){return loadData();}).catch(function(error){diag('Created record display refresh unavailable',{type:type,error:error});});}rec.ID=id;if(type==='takedown'&&resp.verifiedRow)landCreatedRow(type,rec);else listForType(type).push(rec);S.editorNew=false;S.editorDraft=null;S.editorId=id;}var subWork=(type==='project'&&subdivisionDraftHasRows())?createStagedSubdivisions(S.editorId):Promise.resolve(null);return subWork.then(function(subRes){S.panelSaving=false;S.panelDirty=false;S.tableRefreshPending=true;var subFailed=subRes&&subRes.failed;setStatus(subFailed?'err':'ok',S.demo?'Demo (local only)':(wasNew?'Created':'Saved'));diag(wasNew?'Record create complete':'Record save complete',{type:type,recordId:S.editorId,fields:Object.keys(data),subdivisionsCreated:subRes?subRes.created:0,subdivisionsFailed:subRes?subRes.failed:0},!subFailed);renderCounts();var baseMsg=S.demo?'Demo mode — local changes only':(skipRecord?'':(wasNew?landSuccessLabel(type)+' created.':landSuccessLabel(type)+' saved.'));if(subRes)baseMsg=(baseMsg?baseMsg+' ':'')+subRes.created+' phase'+(subRes.created===1?'':'s')+' created'+(subRes.failed?', '+subRes.failed+' failed — see audit log':'')+'.';if(subFailed){renderPanel();if($("panelMsg"))$("panelMsg").textContent=baseMsg;updatePanelActionState();}else{if(type==='propertyTransfer')finishPropertyTransferSave(rec);else closeRecordModal(true);showToast(baseMsg||(wasNew?'Record created.':'Changes saved.'),'ok');}});}).catch(function(err){S.panelSaving=false;updatePanelActionState();var uncertain=S.editorType==='takedown'&&takedownSaveReviewForEditor();setStatus('err',uncertain?'Save needs review':(wasNew?'Create failed':'Save failed'));if($("panelMsg"))$("panelMsg").textContent=(wasNew?'Create failed: ':'Save failed: ')+errMeta(err).slice(0,140);diag(wasNew?'Record create failed':'Record save failed',{type:type,recordId:S.editorId,fields:Object.keys(data),error:err});var review=landCreateReviewForEditor();if(review)showLandCreateReview(review);var takedownReview=S.editorType==='takedown'?takedownSaveReviewForEditor():null;if(takedownReview)showTakedownSaveReview(takedownReview);});}
 
 function landSuccessLabel(type){return {project:'Project',property:'Property',subdivision:'Subdivision',company:'Company',takedown:'Takedown schedule'}[type]||'Record';}
