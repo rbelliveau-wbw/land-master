@@ -6,7 +6,12 @@ import {createTaxTestDOM} from './fixtures/tax-test-dom.mjs';
 import {source,baseline,extract,readTaxScript} from './fixtures/tax-source.mjs';
 const clone=value=>JSON.parse(JSON.stringify(value));
 // These business engines are deliberately preserved from the immutable SDK1 baseline.
-for(const name of ['normalizeArb','normalizeStatusName','mapParcelYears','mapRawLand','buildSearchCriteriaFragment','toZohoDate'])assert.equal(extract(source,name),extract(baseline,name),name+' baseline business engine');
+for(const name of ['normalizeArb','normalizeStatusName','mapParcelYears','buildSearchCriteriaFragment','toZohoDate'])assert.equal(extract(source,name),extract(baseline,name),name+' baseline business engine');
+// Only the canonical Offer display may differ in the Property mapper.
+const taxPropertyMapper=extract(source,'mapRawLand')
+ .replace("  const landType=cleanText(getValue(row,['Land_Type']));\n",'')
+ .replace("landType:landType==='LOI'?'Offer':landType,","landType:cleanText(getValue(row,['Land_Type'])),");
+assert.equal(taxPropertyMapper,extract(baseline,'mapRawLand'),'Property mapping beyond the Offer rename stays intact');
 // Only the intentionally corrected null-aware Arbitrate block may differ.
 function withoutArbitrate(text){return text.replace(/  if\(state\.arbFilters[\s\S]*?(?=  if\(state\.agOnly)/,'');}
 assert.equal(withoutArbitrate(extract(source,'buildParcelCriteria')),withoutArbitrate(extract(baseline,'buildParcelCriteria')),'all other native search criteria remain unchanged');
@@ -423,6 +428,18 @@ for(const [field,model,initial] of [['Acres','acres','12.5'],['County','county',
  const ledger=await h.c.applyBulkEdit();assert.ok(ledger.rows.every(row=>row.state==='verified'));assert.equal(h.writes.length,2);
  for(const write of h.writes)for(const [field] of dateEditors)assert.equal(write.payload.data[field],'');h.widget.TaxUI.close();await h.c.runParcelSearch();
  for(const row of h.widget.state.data.parcelYears)for(const [,key] of dateEditors)assert.equal(row[key],'');
+}
+{
+ const P='90071992548100001',Q='90071992548100002';
+ const h=await ready({storage:{All_Property:[
+  {...property(P),Land_Type:'LOI',Subtype:''},
+  {...property(Q),Land_Type:'Residential',Subtype:'Tract'}
+ ]}});
+ assert.equal(h.widget.state.data.rawLand[0].landType,'Offer','legacy rows display the canonical value');
+ await h.c.savePropInline(Q,{Land_Type:'Offer'});
+ assert.deepEqual(h.writes[0].payload.data,{Land_Type:'Offer',Subtype:''});
+ assert.equal(h.storage.All_Property[1].Subtype,'','changing to Offer clears Subtype in the same write');
+ assert.equal(h.widget.state.data.rawLand[1].landType,'Offer');
 }
 // The real five inline controls must keep editing through intermediate native
 // year values. A change event is not a completed keyboard edit. Blur owns the

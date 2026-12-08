@@ -164,6 +164,7 @@ await import('./test-land-master-lookup-labels.mjs');
     updateRecord:async(id,data,report)=>{writes.push({id,data:JSON.parse(JSON.stringify(data)),report});return{code:3000,data:{ID:id}};}
   });c.window=c;
   vm.runInContext(fs.readFileSync('widgets/land-master/src/app/land-data.js','utf8'),c);
+  vm.runInContext(fs.readFileSync('widgets/land-master/src/app/property-subtypes.js','utf8'),c);
   vm.runInContext(section('var S =','function $(id)'),c);
   function actual(name){return section('function '+name+'(','\nfunction ');}
   vm.runInContext(actual('createdProjectNeedsId'),c);

@@ -882,7 +882,7 @@
                   						County=ifnull(np.get("County"),"")
 										City=ifnull(np.get("City"),"")
 										TerraVault_URL=ifnull(np.get("TerraVault_URL"),"")
-										Land_Type="LOI"
+										Land_Type="Offer"
 										LOI=true
                   						Added_User=zoho.loginuser
                  					];

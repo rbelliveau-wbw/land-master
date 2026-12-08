@@ -6,6 +6,8 @@
     Residential: ['Tract', 'MUD Duplicate', 'L&B Res', 'L&B Drain/Det', 'L&B Open Space', 'L&B Amenity', 'L&B Util/Gov', 'Unusable', 'School District'],
     Commercial: ['Tract-Dev', 'Tract-Undev', 'Retail', 'Office', 'Personal Property']
   };
+  var offerType = 'Offer';
+  function landType(value) { return value === 'LOI' ? offerType : value; }
   function allowed(type, value) { return !value || !!(groups[type] && groups[type].indexOf(String(value)) >= 0); }
   function typesList(types) { return Array.isArray(types) ? types : [String(types || '')]; }
   function available(types, value) { return types.length > 0 && types.every(function (type) { return allowed(type, value); }); }
@@ -39,14 +41,15 @@
   function error(type, value) {
     if (allowed(type, value)) return '';
     if (!type) return 'Select Land Type before choosing Subtype.';
-    if (type === 'LOI') return 'Subtype must be blank for LOI.';
+    if (landType(type) === offerType) return 'Subtype must be blank for Offer.';
     return 'Choose a Subtype available for ' + type + '.';
   }
   function prepare(record, data) {
     var hasType = Object.prototype.hasOwnProperty.call(data, 'Land_Type'), hasSubtype = Object.prototype.hasOwnProperty.call(data, 'Subtype');
     if (!hasType && !hasSubtype) return data;
     if (!record && !hasType) throw new Error('Reload the Property before changing Subtype.');
-    var type = hasType ? String(data.Land_Type || '') : String(record.Land_Type || '');
+    var type = landType(hasType ? String(data.Land_Type || '') : String(record.Land_Type || ''));
+    if (hasType && data.Land_Type === 'LOI') data.Land_Type = type;
     var value = hasSubtype ? String(data.Subtype || '') : String(record && record.Subtype || '');
     // A Land Type change clears an incompatible subtype in the same native write.
     if (hasType && !hasSubtype && !allowed(type, value)) { data.Subtype = ''; value = ''; }
@@ -54,5 +57,5 @@
     if (message) throw new Error(message);
     return data;
   }
-  root.LMPropertySubtypes = {groups:groups, values:Array.from(new Set(Object.values(groups).flat())), allowed:allowed, disabled:disabled, options:options, configure:configure, error:error, prepare:prepare};
+  root.LMPropertySubtypes = {landType:landType, groups:groups, values:Array.from(new Set(Object.values(groups).flat())), allowed:allowed, disabled:disabled, options:options, configure:configure, error:error, prepare:prepare};
 })(typeof window === 'undefined' ? globalThis : window);

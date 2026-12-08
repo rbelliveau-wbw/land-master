@@ -4,24 +4,24 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Land Master</title>
-<script src="https://static.zohocdn.com/creator/widgets/version/2.0/widgetsdk-min.js?v=8.17.33"></script>
+<script src="https://static.zohocdn.com/creator/widgets/version/2.0/widgetsdk-min.js?v=8.17.34"></script>
 <script src="runtime-context.js"></script>
 <script src="creator-data.js"></script>
 <script>LMData.configure({maxRequestsPerMinute:45,readRetryOnThrottle:true});</script>
 <script src="land-data.js"></script>
-<script src="mass-update.js?v=8.17.33"></script>
-<script src="mass-update-ui.js?v=8.17.33"></script>
-<script src="property-workspace.js?v=8.17.33"></script>
-<link rel="stylesheet" href="property-workspace.css?v=8.17.33">
-<link rel="stylesheet" href="searchable-pickers.css?v=8.17.33">
-<script src="searchable-pickers.js?v=8.17.33" defer></script>
-<script src="property-subtypes.js?v=8.17.33"></script>
-<script src="property-lots.js?v=8.17.33"></script>
-<link rel="stylesheet" href="lot-import.css?v=8.17.33">
-<link rel="stylesheet" href="spreadsheet-import.css?v=8.17.33">
-<script src="spreadsheet-import.js?v=8.17.33"></script>
-<script src="lot-import-batch.js?v=8.17.33"></script>
-<script src="lot-import.js?v=8.17.33"></script>
+<script src="mass-update.js?v=8.17.34"></script>
+<script src="mass-update-ui.js?v=8.17.34"></script>
+<script src="property-workspace.js?v=8.17.34"></script>
+<link rel="stylesheet" href="property-workspace.css?v=8.17.34">
+<link rel="stylesheet" href="searchable-pickers.css?v=8.17.34">
+<script src="searchable-pickers.js?v=8.17.34" defer></script>
+<script src="property-subtypes.js?v=8.17.34"></script>
+<script src="property-lots.js?v=8.17.34"></script>
+<link rel="stylesheet" href="lot-import.css?v=8.17.34">
+<link rel="stylesheet" href="spreadsheet-import.css?v=8.17.34">
+<script src="spreadsheet-import.js?v=8.17.34"></script>
+<script src="lot-import-batch.js?v=8.17.34"></script>
+<script src="lot-import.js?v=8.17.34"></script>
 <style>
 /* ── TOKENS ── aligned with Pro Forma Manager ── */
 :root{
@@ -452,15 +452,15 @@ tr.ghead:hover td{background:#edf2f9}
 #bulkResults [data-state="unknown"]>span{color:var(--amber)}
 #bulkModal .bulk-actions{flex-shrink:0;flex-wrap:wrap}
 </style>
-<script src="success-feedback.js?v=8.17.33"></script>
-<link rel="stylesheet" href="interaction-motion.css?v=8.17.33">
-<script src="interaction-motion.js?v=8.17.33"></script>
-<script src="interaction-surfaces.js?v=8.17.33"></script>
-<script src="number-edit-commit.js?v=8.17.33"></script>
-<script src="number-transitions.js?v=8.17.33"></script>
-<script src="number-surfaces.js?v=8.17.33"></script>
-<link rel="stylesheet" href="number-transitions.css?v=8.17.33">
-<link rel="stylesheet" href="modal-layout.css?v=8.17.33">
+<script src="success-feedback.js?v=8.17.34"></script>
+<link rel="stylesheet" href="interaction-motion.css?v=8.17.34">
+<script src="interaction-motion.js?v=8.17.34"></script>
+<script src="interaction-surfaces.js?v=8.17.34"></script>
+<script src="number-edit-commit.js?v=8.17.34"></script>
+<script src="number-transitions.js?v=8.17.34"></script>
+<script src="number-surfaces.js?v=8.17.34"></script>
+<link rel="stylesheet" href="number-transitions.css?v=8.17.34">
+<link rel="stylesheet" href="modal-layout.css?v=8.17.34">
 </head>
 <body>
 
@@ -632,7 +632,7 @@ tr.ghead:hover td{background:#edf2f9}
    ============================================================ */
 
 var CFG = {
-  version: "8.17.33-LAZY-CORE",
+  version: "8.17.34-LAZY-CORE",
   pageSize: 200,
   tablePageSize: 100,
   maxPages: 50,
@@ -650,7 +650,7 @@ var CFG = {
 };
 
 var OPTS = {
-  landType:["Commercial","LOI","Other","Residential"],
+  landType:["Commercial","Offer","Other","Residential"],
   propertySubtype:LMPropertySubtypes.values,
   propertyCounty:[],
   deedTo:["No","Deed to HOA-Now","Deed to HOA-Later","Deed to HOA-Hold","Deed to Other-Now","Deed to Other-Later","Deed to Other-Hold"],
@@ -687,7 +687,12 @@ function ensureEditorData(type,isNew,generation){var core=S.coreLoadPromise||Pro
 function knownLandCount(keys,compute){return S.demo?compute():LandData.knownCount(keys,compute);}
 
 function readPropertyActivity(rows,criteria,options){
-  options=options||{};if(!rows.length||rows.every(function(row){return Object.prototype.hasOwnProperty.call(row,'External_Transfer_Inactive');}))return Promise.resolve(rows);
+  options=options||{};
+  rows=rows.map(function(row){
+    var type=LMPropertySubtypes.landType(row.Land_Type);
+    return type===row.Land_Type?row:Object.assign({},row,{Land_Type:type});
+  });
+  if(!rows.length||rows.every(function(row){return Object.prototype.hasOwnProperty.call(row,'External_Transfer_Inactive');}))return Promise.resolve(rows);
   // Creator omits form fields outside the report layout. Filter the same report
   // server-side instead of requiring another report permission or field edits.
   var inactiveCriteria='(External_Transfer_Inactive == true)'+(criteria?' && ('+criteria+')':'');
@@ -1103,7 +1108,7 @@ function issueCount(){var n=0;S.properties.forEach(function(r){if(isIssue("props
 function cols(){
   if(S.scope==="props")return[
     {label:"Name",key:"Common_Name",edit:"text"},{label:"Parcel ID",key:"Property_ID",edit:"text"},{label:"Lot Code",key:"_lotCode"},{label:"Activity",key:"External_Transfer_Inactive"},{label:"TerraVault URL",key:"TerraVault_URL",edit:"url"},
-    {label:"County",key:"County",edit:"select",opts:OPTS.propertyCounty},{label:"Land type",key:"Land_Type",edit:"select",opts:OPTS.landType},
+    {label:"County",key:"County",edit:"select",opts:OPTS.propertyCounty},{label:"Land Type",key:"Land_Type",edit:"select",opts:OPTS.landType},
     {label:"Subtype",key:"Subtype",edit:"select",opts:OPTS.propertySubtype},
     {label:"Company",key:"_company",edit:"lookupsearch",field:"Company1",lookup:"company"},{label:"Acres",key:"Acres",num:1,edit:"number"},
     {label:"Original acres",key:"Original_Acres",num:1,edit:"number"},{label:"1031",key:"Is_1031",bool:1,edit:"bool",center:1},{label:"Ag exempt",key:"Ag_Exempt",bool:1,edit:"bool",center:1},

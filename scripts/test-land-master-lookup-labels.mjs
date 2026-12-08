@@ -33,6 +33,7 @@ const c=vm.createContext({document:{getElementById:node,querySelector:()=>null,q
 vm.runInContext(fs.readFileSync(app+'runtime-context.js','utf8'),c);c.LMRuntime.apply({envUrlFragment:'/environment/development',loginUser:'fixture'});
 vm.runInContext(fs.readFileSync(app+'creator-data.js','utf8'),c);
 vm.runInContext(fs.readFileSync(app+'land-data.js','utf8'),c);
+vm.runInContext(fs.readFileSync('widgets/land-master/src/app/property-subtypes.js','utf8'),c);
 vm.runInContext(section('var S =','function $(id)'),c);c.S.liveSDK=true;
 vm.runInContext(section('function $(id)','var LOAD_WEIGHTS'),c);
 vm.runInContext(section('function responseBad','/* record descriptors */'),c);

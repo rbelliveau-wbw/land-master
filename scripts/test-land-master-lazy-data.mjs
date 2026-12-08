@@ -9,7 +9,7 @@ function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{reso
 async function settle(){for(let i=0;i<15;i++)await Promise.resolve();}
 const L=(ID,display_value)=>({ID:String(ID),display_value});
 const fixture={
-  All_Property:[{ID:'101',Common_Name:'Belliveau',External_Transfer_Inactive:false,Property_ID:'P-1',County:'Bell',Company1:L('401','Land company'),Projects:[L('201','Belliveau Project')],Notes:'keep me'},{ID:'102',Common_Name:'Other',External_Transfer_Inactive:false,Property_ID:'P-2',County:'Harris',Company1:L('401','Land company'),Projects:[]}],
+  All_Property:[{ID:'101',Common_Name:'Belliveau',Land_Type:'LOI',External_Transfer_Inactive:false,Property_ID:'P-1',County:'Bell',Company1:L('401','Land company'),Projects:[L('201','Belliveau Project')],Notes:'keep me'},{ID:'102',Common_Name:'Other',Land_Type:'Residential',External_Transfer_Inactive:false,Property_ID:'P-2',County:'Harris',Company1:L('401','Land company'),Projects:[]}],
   All_Projects:[{ID:'201',Project_Name:'Belliveau Project',Properties:[L('101','Belliveau')]}],
   All_Subdivisions:[{ID:'301',Subdivision_Name:'Belliveau Phase',Subdivision_Code:'BP-1',Project:L('201','Belliveau Project'),Company1:L('402','Development company'),Land_Company:L('401','Land company'),Total_Lots:'12',Lots_Sold:'7'}],
   All_Companies:[{ID:'401',Company_Name:'Land company',Facility_ID:'000073'},{ID:'402',Company_Name:'Development company'}],
@@ -28,6 +28,7 @@ function harness({read,choices}={}){
     recordDialogFocus:{open(){},close(){}},propertyWorkspace:{closeDate(){},afterRender(){}},propertyTransferCount:()=>null,
     renderTable(){},renderCounts(){},renderFilterButtons(){}});
   c.window=c;vm.runInContext(controller,c);
+  vm.runInContext(fs.readFileSync('widgets/land-master/src/app/property-subtypes.js','utf8'),c);
   vm.runInContext(section('var S =','function $(id)'),c);c.S.liveSDK=true;
   vm.runInContext(section('function $(id)','var LOAD_WEIGHTS'),c);
   vm.runInContext(section('/* record descriptors */','function renderTable'),c);
@@ -49,6 +50,8 @@ choices.resolve();await loading;assert.deepEqual(h.renders,['props']);assert.equ
 assert.equal(h.c.knownLandCount(['forecasts'],()=>h.c.S.forecasts.length),null,'unloaded is distinct from a complete empty report');await h.c.ensureLandData(['forecasts']);assert.equal(h.c.knownLandCount(['forecasts'],()=>h.c.S.forecasts.length),0);
 
 // Existing search, filters, sorting, usage and issue counts use the complete core inventory.
+assert.equal(h.c.S.properties[0].Land_Type,'Offer');
+h.c.S.filters.landType=['Offer'];assert.deepEqual(Array.from(h.c.visibleList(),r=>r.ID),['101']);h.c.S.filters.landType=[];
 h.c.S.search='Belliveau';assert.deepEqual(Array.from(h.c.visibleList(),r=>r.ID),['101']);h.c.S.search='';h.c.S.sortKey='Property_ID';h.c.S.sortDir=-1;assert.deepEqual(Array.from(h.c.visibleList(),r=>r.ID),['102','101']);h.c.S.filters.county=['Bell'];assert.deepEqual(Array.from(h.c.visibleList(),r=>r.ID),['101']);assert.equal(h.c.issueCount(),1);assert.equal(h.c.propertiesForCompany('401').length,2);assert.equal(h.c.companyUsage()['402'].dev,1);assert.equal(h.c.S.companies[0].Facility_ID,'000073');
 
 // A core permission/count failure retains the prior atomic snapshot and does not render a successful empty table.
