@@ -1,43 +1,70 @@
 // Contract_Actions / on edit / on success. Run when Start_Date changes.
-if(ifnull(input.Work_Module,"") == "Construction" && input.Contract1 != null && input.Start_Date != null && ifnull(input.Duration_Days,0) > 0 && input.Complete != true && input.Status != "Cancelled")
+if(input.Work_Module == "Construction" && input.Contract1 != null && input.Template_Action != true && input.Start_Date != null && input.Complete != true && input.Status != "Complete" && input.Status != "Cancelled")
 {
-	estimatingActions = Contract_Actions[Contract1 == input.Contract1 && Work_Module == "Construction" && Template_Action == false] sort by Sort_Order;
-	estimatingFirst = true;
-	estimatingSequence = false;
-	estimatingNext = input.Start_Date;
-	for each estimatingAction in estimatingActions
+	estimatingActions = Contract_Actions[(Contract1 == input.Contract1) && (Work_Module == "Construction") && (Template_Action == false)] sort by Sort_Order;
+	if(estimatingActions.ID == input.ID)
 	{
-		if(estimatingFirst)
+		// Older checklists can use unique title matches to their own type's current template.
+		estimatingUseTemplate = Contract_Actions[(Contract1 == input.Contract1) && (Work_Module == "Construction") && (Template_Action == false) && (Duration_Days != null)].count() == 0;
+		estimatingNext = input.Start_Date;
+		for each estimatingAction in estimatingActions
 		{
-			estimatingSequence = estimatingAction.ID == input.ID;
-			estimatingFirst = false;
-		}
-		if(estimatingSequence)
-		{
-			estimatingStart = ifnull(estimatingAction.Start_Date,estimatingNext);
-			estimatingDue = estimatingAction.Due_Date;
-			estimatingDuration = ifnull(estimatingAction.Duration_Days,0);
-			if(estimatingDuration > 0 && estimatingDuration <= 365)
+			if(estimatingAction.Status != "Cancelled")
 			{
-				if(estimatingDue == null)
+				estimatingSavedStart = estimatingAction.Start_Date;
+				estimatingSavedDue = estimatingAction.Due_Date;
+				estimatingStart = ifnull(estimatingSavedStart,estimatingNext);
+				estimatingDue = estimatingSavedDue;
+				if(estimatingAction.Complete != true && estimatingAction.Status != "Complete")
 				{
-					estimatingDue = estimatingStart.addDay(estimatingDuration - 1);
+					estimatingDuration = ifnull(estimatingAction.Duration_Days,0);
+					if(estimatingUseTemplate && input.Type_field != null)
+					{
+						estimatingTitle = estimatingAction.Contract_Action;
+						estimatingTitleMatches = Contract_Actions[(Contract1 == input.Contract1) && (Work_Module == "Construction") && (Template_Action == false) && (Contract_Action == estimatingTitle)];
+						estimatingTemplates = Contract_Actions[(Contract1 == null) && (Work_Module == "Construction") && (Template_Action == true) && (Type_field == input.Type_field) && (Contract_Action == estimatingTitle)];
+						if(estimatingTitleMatches.count() == 1 && estimatingTemplates.count() == 1)
+						{
+							estimatingDuration = ifnull(estimatingTemplates.Duration_Days,0);
+						}
+					}
+					if(estimatingDuration > 0 && estimatingDuration <= 365)
+					{
+						estimatingDue = ifnull(estimatingSavedDue,estimatingStart.addDay(estimatingDuration - 1));
+						if(estimatingDue >= estimatingStart && (estimatingSavedStart == null || estimatingSavedDue == null))
+						{
+							// Recheck both saved values before applying any inferred dates.
+							estimatingBlankFields = Contract_Actions[(ID == estimatingAction.ID) && (Start_Date == estimatingSavedStart) && (Due_Date == estimatingSavedDue) && (Complete != true) && (Status != "Complete") && (Status != "Cancelled")];
+							if(estimatingBlankFields.count() == 1)
+							{
+								if(estimatingSavedStart == null && estimatingSavedDue == null)
+								{
+									update estimatingBlankFields
+									[
+										Start_Date=estimatingStart
+										Due_Date=estimatingDue
+									];
+								}
+								else if(estimatingSavedStart == null)
+								{
+									estimatingBlankFields.Start_Date = estimatingStart;
+								}
+								else
+								{
+									estimatingBlankFields.Due_Date = estimatingDue;
+								}
+							}
+						}
+					}
 				}
-				if(estimatingAction.Complete != true && estimatingAction.Status != "Cancelled" && estimatingDue >= estimatingStart)
+				if(estimatingSavedStart != null && estimatingSavedStart > estimatingNext)
 				{
-					if(estimatingAction.Start_Date == null)
-					{
-						estimatingAction.Start_Date = estimatingStart;
-					}
-					if(estimatingAction.Due_Date == null)
-					{
-						estimatingAction.Due_Date = estimatingDue;
-					}
+					estimatingNext = estimatingSavedStart;
 				}
-			}
-			if(estimatingDue != null && estimatingDue.addDay(1) > estimatingNext)
-			{
-				estimatingNext = estimatingDue.addDay(1);
+				if(estimatingDue != null && estimatingDue.addDay(1) > estimatingNext)
+				{
+					estimatingNext = estimatingDue.addDay(1);
+				}
 			}
 		}
 	}

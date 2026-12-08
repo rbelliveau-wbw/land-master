@@ -64,6 +64,11 @@ if(taskMode == "Construction")
 		alert "This construction request is complete and read-only.";
 		cancel submit;
 	}
+	if(input.Duration_Days != null && (input.Duration_Days < 1 || input.Duration_Days > 365))
+	{
+		alert "Enter a duration from 1 to 365 calendar days.";
+		cancel submit;
+	}
 	if(input.Type_field != null && !constructionTaskTypes.contains(input.Type_field))
 	{
 		alert "Choose a construction Budget Type.";
