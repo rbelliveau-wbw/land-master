@@ -1,0 +1,44 @@
+// Contract_Actions / on edit / on success. Run when Start_Date changes.
+if(ifnull(input.Work_Module,"") == "Construction" && input.Contract1 != null && input.Start_Date != null && ifnull(input.Duration_Days,0) > 0 && input.Complete != true && input.Status != "Cancelled")
+{
+	estimatingActions = Contract_Actions[Contract1 == input.Contract1 && Work_Module == "Construction" && Template_Action == false] sort by Sort_Order;
+	estimatingFirst = true;
+	estimatingSequence = false;
+	estimatingNext = input.Start_Date;
+	for each estimatingAction in estimatingActions
+	{
+		if(estimatingFirst)
+		{
+			estimatingSequence = estimatingAction.ID == input.ID;
+			estimatingFirst = false;
+		}
+		if(estimatingSequence)
+		{
+			estimatingStart = ifnull(estimatingAction.Start_Date,estimatingNext);
+			estimatingDue = estimatingAction.Due_Date;
+			estimatingDuration = ifnull(estimatingAction.Duration_Days,0);
+			if(estimatingDuration > 0 && estimatingDuration <= 365)
+			{
+				if(estimatingDue == null)
+				{
+					estimatingDue = estimatingStart.addDay(estimatingDuration - 1);
+				}
+				if(estimatingAction.Complete != true && estimatingAction.Status != "Cancelled" && estimatingDue >= estimatingStart)
+				{
+					if(estimatingAction.Start_Date == null)
+					{
+						estimatingAction.Start_Date = estimatingStart;
+					}
+					if(estimatingAction.Due_Date == null)
+					{
+						estimatingAction.Due_Date = estimatingDue;
+					}
+				}
+			}
+			if(estimatingDue != null && estimatingDue.addDay(1) > estimatingNext)
+			{
+				estimatingNext = estimatingDue.addDay(1);
+			}
+		}
+	}
+}

@@ -20,8 +20,14 @@ for(const mode of ['legal','construction']){
  assert.match(html,/Current Action Status/);assert.doesNotMatch(html,/>Approvals<|>Progress</);
  assert.match(html,/Review revised plans/);assert.match(html,/Due /);assert.match(html,/Current action status — read only/);
  assert.doesNotMatch(html,/class="action-summary-status"[^]*?onclick=/);
- assert.equal((html.match(/<col(?:\s|\/)/g)||[]).length,7);
- assert.match(html,/width:11\.9%/);assert.match(c.statusCell(row),/#a21c63/);
+ assert.equal((html.match(/<col(?:\s|\/)/g)||[]).length,mode==='construction'?8:7);
+ if(mode==='construction'){
+  assert.match(html,/Pro Forma \/ Project[^]*Request Name[^]*Owner[^]*Date Needed[^]*Status/);
+  assert.match(c.statusCell({...row,Status:'Awaiting Approvals'}),/Awaiting Approval/);
+  assert.ok(!c.pickableContractStatuses('New').includes('Rejected'));
+  assert.ok(!c.pickableContractStatuses('New').includes('Feasibility'));
+ }else assert.match(html,/width:11\.9%/);
+ assert.match(c.statusCell(row),/#a21c63/);
  const cells=c.currentActionSummaryCells(row);assert.match(cells,/Awaiting Counterparty/);assert.doesNotMatch(cells,/<button|<input|<select|onclick=/);
  a.Current_Action=false;assert.doesNotMatch(c.currentActionSummaryCells(row),/Awaiting Counterparty|Due /,'no invented status from a non-current action');
 }

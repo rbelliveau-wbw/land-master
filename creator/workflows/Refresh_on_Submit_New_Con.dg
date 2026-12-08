@@ -27,6 +27,7 @@ if(input.ID != null && ifnull(input.Work_Module,"") == "Construction" && constru
 					Type_field=input.Contract_Type
 					Template_Action=false
 					Contract_Action=constructionActionTitle
+					Duration_Days=constructionTemplate.Duration_Days
 					Sort_Order=constructionSeedCount
 					Status="Proposed"
 					Complete=false
