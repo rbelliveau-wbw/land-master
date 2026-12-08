@@ -93,7 +93,16 @@ string workflowExportTick(string auditId)
 		// A fixed deadline belongs to the original run, not to each poll.
 		if(zoho.currenttime.toLong() >= state.get("deadline").toLong())
 		{
-			thisapp.workflowRunLog({"action":"finish","id":auditId,"status":"Timed Out","stage":"Analytics export deadline","message":"Analytics sources did not complete within the 15-minute export window. No business writes started.","counts":{"failed":1},"clearResume":true});
+			timeoutDetails = "Scheduled check: " + run.Resume_At.toString("MM/dd/yyyy hh:mm:ss a") + ".";
+			exportRequests = ifnull(state.get("requests"),List());
+			for each  source in exportRequests
+			{
+				if(source.get("code") != "1004")
+				{
+					timeoutDetails = timeoutDetails + " View=" + source.get("view") + "; job=" + ifnull(source.get("job"),"unacknowledged") + "; last status=" + ifnull(source.get("code"),"unknown") + "; checked at=" + ifnull(source.get("checkedAt"),"unknown") + ".";
+				}
+			}
+			thisapp.workflowRunLog({"action":"finish","id":auditId,"status":"Timed Out","stage":"Analytics export deadline","message":"Land Master did not confirm all Analytics exports within the " + ifnull(state.get("exportWindowMinutes"),15).toString() + "-minute window. No business writes started.","details":timeoutDetails,"counts":{"failed":1},"clearResume":true});
 			return "Expired";
 		}
 		state.put("phase","polling");
@@ -180,7 +189,7 @@ string workflowExportTick(string auditId)
 				}				catch (statusReadError)
 				{
 					readErrorText = statusReadError.toString().toLowerCase();
-					statusReadTimedOut = readErrorText.contains("api call is taking too long") || readErrorText.contains("socket timeout");
+					statusReadTimedOut = readErrorText.contains("api call is taking too long") || readErrorText.contains("socket timeout") || readErrorText.contains("sockettimeoutexception");
 					if(!statusReadTimedOut)
 					{
 						throw statusReadError;
@@ -284,11 +293,19 @@ string workflowExportTick(string auditId)
 				}
 				state.put("pollNumber",pollNumber + 1);
 			}
-			nextCheck = zoho.currenttime.addMinutes(pollMinutes);
+			now = zoho.currenttime;
+			nextCheck = now.addMinutes(pollMinutes);
 			deadline = state.get("deadlineAt").toDateTime("MM/dd/yyyy hh:mm:ss a");
-			if(nextCheck > deadline)
+			// A wake at the deadline only expires the run. Leave one minute
+			// for the last status check to establish completion before it.
+			finalPollAt = deadline.addMinutes(-1);
+			if(nextCheck >= finalPollAt)
 			{
 				nextCheck = deadline;
+				if(finalPollAt >= now.addMinutes(1))
+				{
+					nextCheck = finalPollAt;
+				}
 			}
 			thisapp.workflowRunLog({"action":"update","id":auditId,"stage":"Saving continuation wake-ups","exportState":state.toString(),"clearResume":true});
 			thisapp.workflowExportWake(auditId,tick + 1,nextCheck.toString("MM/dd/yyyy hh:mm:ss a"));
