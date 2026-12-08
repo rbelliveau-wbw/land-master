@@ -573,10 +573,13 @@
                     if(moneyField == "Amount_per_Acre_Written")
                     {
                         titleWords = List();
-                        for each  moneyWord in moneyWholeWords.toLowerCase().toList(" ")
+                    moneyWords = moneyWholeWords.toLowerCase();
+                    moneyWordList = moneyWords.toList(" ");
+                    for each  moneyWord in moneyWordList
                         {
                             titleParts = List();
-                            for each  moneyPart in moneyWord.toList("-")
+                        moneyPartList = moneyWord.toList("-");
+                        for each  moneyPart in moneyPartList
                             {
                                 if(moneyPart.length() > 0)
                                 {
@@ -616,7 +619,9 @@
                 }
                 else if(vExt > 0 && vDaysExt != null && vDaysExt > 0 && vAmtExt != null)
                 {
-                    extensionClause = "The Feasibility Period may be extended for " + vExt.toWords("en-us") + " (" + vExt.toString() + ") " + if(vExt == 1,"period","periods") + " of " + vDaysExt.toWords("en-us") + " (" + vDaysExt.toString() + ") calendar " + if(vDaysExt == 1,"day","days") + " each, upon (a) written notice prior to the end of the then current Feasibility Period, and (b) payment of an additional " + vAmtExt.toDecimal().text("$#,##0.00") + " for each such extension used, to the Escrow Agent. Extension deposits shall be refundable and shall be applied to the Purchase Price to be paid at Closing.";
+                    extensionUnit = if(vExt == 1,"period","periods");
+                    dayUnit = if(vDaysExt == 1,"day","days");
+                    extensionClause = "The Feasibility Period may be extended for " + vExt.toWords("en-us") + " (" + vExt.toString() + ") " + extensionUnit + " of " + vDaysExt.toWords("en-us") + " (" + vDaysExt.toString() + ") calendar " + dayUnit + " each, upon (a) written notice prior to the end of the then current Feasibility Period, and (b) payment of an additional " + vAmtExt.toDecimal().text("$#,##0.00") + " for each such extension used, to the Escrow Agent. Extension deposits shall be refundable and shall be applied to the Purchase Price to be paid at Closing.";
                 }
             }
             mergeRow.put("LOI_Extension_Clause",extensionClause);
