@@ -1,0 +1,8 @@
+{
+  "widget": "land-master",
+  "version": "8.17.34",
+  "created_at": "2026-12-08T14:58:21.300Z",
+  "source": "widgets/land-master/src/app/widget.html",
+  "source_sha256": "e3cc68d84a5c1c806edbc4e8e1e2d0ef251fe4080df4ee38d6466f272dcfc040",
+  "status": "candidate"
+}

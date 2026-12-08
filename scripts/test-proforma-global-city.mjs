@@ -71,7 +71,14 @@ for(const edited of [false,true]){
  assert.equal((edited?saved[0].editedProperties:saved[0].newProperties)[0].City,city,'global City is sent unchanged');
  assert.equal((edited?saved[0].editedProperties:saved[0].newProperties)[0].County,'Future County','global County saves');
  assert.equal(fixture.storage.All_Pro_Formas_All_Fields[0].Territory,'Future Territory','global Territory saves');
+ if(!edited){
+  const created=s.properties.find(candidate=>candidate.ID===property);
+  assert.equal(created.Land_Type,'Offer','new linked Property is cached as Offer');
+  assert.equal(created.LOI,true,'the independent LOI field remains set');
+ }
  assert.equal(s.ed.loiDirty,false,'Offer save completes');
  assert.equal(s.ed.dirty,false,'Pro Forma save completes');
 }
+const nativeSave=fs.readFileSync('creator/functions/proforma_save.dg','utf8');
+assert.match(nativeSave,/newP = insert into Property[\s\S]*?Land_Type="Offer"\s+LOI=true/);
 console.log('PASS global City: picker loading, new/edited Property saves, global-only validation, optional blank, County validation, denied/malformed reads and retry.');

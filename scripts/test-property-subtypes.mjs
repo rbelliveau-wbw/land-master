@@ -12,7 +12,7 @@ assert.equal(rules.allowed('Commercial','Personal Property'),true);
 assert.equal(rules.allowed('Other','Personal Property'),true);
 assert.equal(rules.allowed('Other','Tract'),true);
 assert.equal(rules.allowed('Residential','Tract'),true);
-for(const type of ['', 'LOI', 'Unknown']){
+for(const type of ['', 'Offer', 'LOI', 'Unknown']){
   assert.equal(rules.disabled([type]),true);
   for(const value of rules.values)assert.equal(rules.allowed(type,value),false);
   assert.equal(rules.allowed(type,''),true);
@@ -31,7 +31,10 @@ assert.match(rules.options(['Other','Commercial'],'Personal Property'),/value="P
 assert.doesNotMatch(rules.options(['Other','Commercial'],''),/value="Retail"(?! disabled)/);
 assert.match(rules.options('Commercial','School District'),/selected disabled value="School District"/,'opening a legacy mismatch does not silently change the saved value');
 assert.throws(()=>rules.prepare({Land_Type:'Commercial'},{Subtype:'School District'}),/available for Commercial/);
-assert.throws(()=>rules.prepare({Land_Type:'LOI'},{Subtype:'Tract'}),/blank for LOI/);
+assert.throws(()=>rules.prepare({Land_Type:'Offer'},{Subtype:'Tract'}),/blank for Offer/);
+assert.throws(()=>rules.prepare({Land_Type:'LOI'},{Subtype:'Tract'}),/blank for Offer/);
+assert.equal(rules.landType('LOI'),'Offer');
+assert.equal(rules.landType('Residential'),'Residential');
 assert.throws(()=>rules.prepare(null,{Subtype:'Tract'}),/Reload/);
 let data={Land_Type:'Commercial'};rules.prepare({Land_Type:'Residential',Subtype:'School District'},data);assert.equal(data.Subtype,'','type and incompatible subtype clear atomically');
 data={Land_Type:'Other'};rules.prepare({Land_Type:'Residential',Subtype:'Tract'},data);assert.equal(Object.hasOwn(data,'Subtype'),false,'shared subtypes survive type changes');
@@ -47,7 +50,17 @@ vm.runInContext(actual('updateRecord'),context);
 await assert.rejects(context.updateRecord(id,{Subtype:'Retail'},'All_Property'),/available/);assert.equal(writes.length,0);
 await context.updateRecord(id,{Land_Type:'Commercial'},'All_Property');
 assert.equal(writes[0].id,id);assert.equal(writes[0].payload.data.Subtype,'');
-await context.updateRecord(id,{Notes:'Unrelated'},'Other_Report');assert.equal(writes[1].payload.data.Subtype,undefined);
+await context.updateRecord(id,{Land_Type:'LOI'},'All_Property');
+assert.deepEqual(writes[1].payload.data,{Land_Type:'Offer',Subtype:''});
+await context.updateRecord(id,{Notes:'Unrelated'},'Other_Report');assert.equal(writes[2].payload.data.Subtype,undefined);
+vm.runInContext(actual('readPropertyActivity'),context);
+const legacy={ID:id,Land_Type:'LOI',External_Transfer_Inactive:false};
+const residential={ID:'2',Land_Type:'Residential',External_Transfer_Inactive:false};
+const loaded=await context.readPropertyActivity([legacy,residential]);
+assert.equal(loaded[0].Land_Type,'Offer');
+assert.equal(legacy.Land_Type,'LOI','canonical display cannot mutate the original read object');
+assert.equal(loaded[1],residential);
+assert.ok(source.includes('landType:["Commercial","Offer","Other","Residential"]'));
 assert.match(actual('createRecord'),/LMPropertySubtypes.prepare/);
 assert.match(actual('applyBulk'),/MassUpdate.run\(input\)/,'mass updates use the batch adapter; its all-target preflight is exercised by test-land-mass-update');
 assert.match(actual('savePanel'),/validatePropertySubtypePanel\(\)/);
@@ -57,4 +70,4 @@ const picker=fs.readFileSync('widgets/land-master/src/app/searchable-pickers.js'
 assert.match(picker,/!active \|\| option.disabled/);
 assert.match(picker,/button:not\(:disabled\)/);
 assert.match(picker,/active.selectedIndex = option.index/);
-console.log('Property Subtype categories, disabled options, blank/LOI rules, shared values, legacy preservation, native payload guards and bulk preflight passed.');
+console.log('Property Subtype categories, disabled options, blank/Offer rules, shared values, legacy preservation, native payload guards and bulk preflight passed.');

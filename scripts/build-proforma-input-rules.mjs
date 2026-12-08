@@ -31,6 +31,8 @@ for (const form of forms) {
 }
 // The existing API intentionally restricts Seller names to 50 characters.
 rules.Builder.Builder_Name.max = 50;
+// Property.Land_Type was renamed after this historical Creator export.
+rules.Property.Land_Type.choices = rules.Property.Land_Type.choices.map(value => value === 'LOI' ? 'Offer' : value);
 // These choices are supported by the current widget and server contract.
 delete rules.Add_Pro_Forma.Construction_Length.choices;
 delete rules.Construction_Curve.Cost_Curve.choices;

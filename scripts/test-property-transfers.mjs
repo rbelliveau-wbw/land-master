@@ -146,6 +146,7 @@ const refresh=vm.createContext({S:{demo:false,modalOpen:false,properties:[{ID:P}
   LMLandData:{cancelled:()=>Object.assign(new Error('stale'),{cancelled:true})},propertyTransferScope:()=>scope,
   sdkGetAll:async(report,criteria)=>{activityReads++;assert.equal(report,'All_Property');assert.ok(criteria.includes(P)&&criteria.includes(C2));return activityReply;},
   recordFor:(type,id)=>refresh.S.properties.find(row=>row.ID===id),renderCounts(){},renderTable(){}});
+vm.runInContext(fs.readFileSync('widgets/land-master/src/app/property-subtypes.js','utf8'),refresh);
 vm.runInContext(actual('readPropertyActivity'),refresh);
 vm.runInContext(actual('refreshTransferredProperties'),refresh);
 await refresh.refreshTransferredProperties([P,C2],1);assert.equal(activityReads,1);assert.equal(refresh.S.properties[0].External_Transfer_Inactive,true);
@@ -158,6 +159,7 @@ console.log('PASS: External full/final activity, partial/pending/cancelled exclu
 // scoped parent refresh, without access to anyone else's transfer history.
 let fallbackRows=[{ID:P}],fallbackReads=[];
 const fallback=vm.createContext({sdkGetAll:async(report,criteria,progress,options)=>{fallbackReads.push({report,criteria,options});return fallbackRows;},LMLandData:{cancelled:()=>Object.assign(new Error('stale'),{cancelled:true})}});
+vm.runInContext(fs.readFileSync('widgets/land-master/src/app/property-subtypes.js','utf8'),fallback);
 vm.runInContext(actual('readPropertyActivity'),fallback);
 const hiddenRows=[{ID:P,Company1:{ID:C1}},{ID:C2}];
 let hydrated=await fallback.readPropertyActivity(hiddenRows,null,{});
