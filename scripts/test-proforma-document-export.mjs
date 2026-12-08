@@ -52,12 +52,14 @@ assert.ok(saveFn.includes('loiRec.Assumed_Effective_Date=zoho.currentdate'),'bla
 const routing=helper.slice(helper.indexOf('        agreementType = "PSA";'),helper.indexOf('        if(writerDocumentId == null'));
 const expected=helper.slice(helper.indexOf('        expectedWriterFields = List();'),helper.indexOf('        if(writerFieldCheckSucceeded == true)'));
 const missing=helper.slice(helper.indexOf('            missingWriterFields = List();'),helper.indexOf('            if(missingWriterFields.size() > 0)'));
-const money=helper.slice(helper.indexOf('        // The PSA template supplies'),helper.indexOf('        fileBaseName = '));
+const money=helper.slice(helper.indexOf('        // The PSA template supplies'),helper.indexOf('        // Optional LOI-only fields'));
+const loiClauses=helper.slice(helper.indexOf('        // Optional LOI-only fields'),helper.indexOf('        fileBaseName = '));
 const filename=helper.split('\n').find(line=>line.includes('fileBaseName = '));
 for(const [label,block] of Object.entries({routing,expected,missing,money,filename}))assert.ok(block?.trim(),label+' source block exists');
 const writerContext=vm.createContext({});
 vm.runInContext(`
  function ifnull(v,f){return v==null?f:v;}
+ function choose(condition,yes,no){return condition?yes:no;}
  function Map(){const values={};return {put(k,v){values[k]=v;},get(k){return values[k]??null;},keys(){return Object.keys(values);}};}
  function List(){return [];}
  Array.prototype.add=function(v){this.push(v);};
@@ -67,6 +69,11 @@ vm.runInContext(`
  Number.prototype.floor=function(){return Math.floor(this);};
  Number.prototype.toLong=function(){return Math.trunc(this);};
  Number.prototype.toWords=function(locale){if(locale!=='en-us')throw Error('Unexpected words locale');return '[words:'+Number(this)+']';};
+ Number.prototype.toDecimal=function(){return Number(this);};
+ Number.prototype.text=function(){return '$'+Number(this).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});};
+ String.prototype.toList=function(delimiter){return this.split(delimiter);};
+ String.prototype.subString=function(from,to){return this.substring(from,to);};
+ Array.prototype.toString=function(separator){return this.join(separator);};
  String.prototype.replaceAll=function(pattern,replacement){return this.replace(new RegExp(pattern,'g'),replacement);};
  var zoho={currentdate:{toString(){return '20261105';}}};
 `,writerContext);
@@ -75,6 +82,7 @@ for(const source of [
  `list templateFields(string agreementType){${expected}return expectedWriterFields;}`,
  `list missingFields(list writerFieldIds,string agreementType){${expected}${missing}return missingWriterFields;}`,
  `map moneyWords(string agreementType,decimal amount){vAmtAcre=amount;vLandCost=amount;vEarnest=amount;vAmtExt=amount;mergeRow=Map();mergeRow.put("Land_Cost_Written","existing LOI price");mergeRow.put("Earnest_Money_Written","existing LOI earnest");mergeRow.put("Amount_per_Extension_Written","existing LOI extension");${money}return mergeRow;}`,
+ `map renderLOI(string agreementType,decimal vExt,decimal vDaysExt,decimal vAmtExt,string rAuthSigner,string mSeller,string vAcqEmail){vResponse=null;mergeRow=Map();${loiClauses}return mergeRow;}`,
  `string mergeFilename(map pf,string agreementType){${filename}return fileBaseName;}`
 ])vm.runInContext(translate(source).js.replace(/\.length\(\)/g,'.length'),writerContext);
 const loiTemplate='6kuqna9b27e6fe95b4f75a3920de1ff048543';
@@ -102,9 +110,22 @@ for(const [value,words] of [[null,''],[0,'[WORDS:0] AND 00/100'],[12345.67,'[WOR
 }
 for(const [value,words] of [[null,''],[0,'[WORDS:0] and NO/100 Dollars'],[12345.67,'[WORDS:12345] and 67/100 Dollars'],[12345.05,'[WORDS:12345] and 05/100 Dollars'],[12345.999,'[WORDS:12346] and NO/100 Dollars']]){
  const row=writerContext.moneyWords('LOI',value);
- for(const field of writtenMoneyFields.filter(field=>field!=='Amount_per_Extension_Written'))assert.equal(row.get(field),words,field+' uses LOI currency formatting: '+value);
+ for(const field of writtenMoneyFields.filter(field=>field!=='Amount_per_Extension_Written'))assert.equal(row.get(field),
+  field==='Amount_per_Acre_Written'?words.replace('[WORDS:','[words:'):words,field+' uses LOI currency formatting: '+value);
  assert.equal(row.get('Amount_per_Extension_Written'),'existing LOI extension');
 }
+const omitted=writerContext.renderLOI('LOI',null,null,null,'','Example Seller','');
+assert.equal(omitted.get('LOI_Salutation'),'Example Seller');
+assert.equal(omitted.get('LOI_Acquisition_Contact'),'[MISSING: Acquisition Contact]');
+assert.equal(omitted.get('LOI_Response_Date_Text'),'[MISSING: Response Date]');
+assert.equal(omitted.get('LOI_Extension_Clause'),'[MISSING: Extension Terms]');
+const noExtensions=writerContext.renderLOI('LOI',0,null,null,'Example Signer','Example Seller','test@example.test');
+assert.equal(noExtensions.get('LOI_Salutation'),'Example Signer');
+assert.match(noExtensions.get('LOI_Extension_Clause'),/may not be extended/);
+assert.equal(noExtensions.get('LOI_Closing_Extension_Text'),'');
+assert.match(writerContext.renderLOI('LOI',1,10,0,'','','').get('LOI_Extension_Clause'),/\$0\.00/);
+assert.equal(writerContext.renderLOI('LOI',1,10,null,'','','').get('LOI_Extension_Clause'),'[MISSING: Extension Terms]');
+assert.equal(writerContext.renderLOI('PSA',0,null,null,'','','').get('LOI_Extension_Clause'),null);
 for(const type of ['PSA','LOI'])assert.equal(writerContext.mergeFilename({Name:'Example / Acreage'},type),'Example_Acreage_'+type+'_20261105');
 const confirmations=[],legalContext=vm.createContext({S:{loiSubmitting:{},ed:null},canSubmitPfToLegal:()=>true,loiMergeContext:()=>({autoMerge:true,sellerCount:1,propertyCount:1}),auditLog(){},uiConfirm:value=>{confirmations.push(value);return Promise.resolve(false);}});
 vm.runInContext(fn('loiAgreementType')+'\n'+fn('confirmAndSubmitLOI'),legalContext);
