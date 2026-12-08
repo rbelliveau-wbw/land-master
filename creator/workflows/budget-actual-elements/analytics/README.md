@@ -2,12 +2,12 @@
 
 The installation targets are `gp-development-costs.sql`,
 `gp-construction-costs.sql`, and `hcss-actuals.sql`. They add element columns to
-the existing query projections while preserving parent totals, filters, joins,
-grouping and ordering. The corresponding original queries are in `baseline/`.
+the existing query projections. The original pre-element queries are in
+`baseline/`.
 
-GP elements use numeric `Cost_Element` 1 through 5. Development retains signed
-nonzero costs and its existing code ranges. Construction retains positive costs
-only, codes 3000 through 3999, and its existing two-place parent total. Component
+GP elements use numeric `Cost_Element` 1 through 5. Both GP reports include
+signed nonzero costs. Construction now includes credits for codes 3000 through
+3999, including credit-only groups, and keeps its two-place parent total. Component
 amounts retain source precision independently of that total. No element-sum or
 residual-amount equality is required. The historical audit's rounded comparison
 is informational only. Unsupported GP elements remain a separate classification
@@ -40,7 +40,9 @@ leave the editor without saving the audit text:
 - `audits/<source>-summary.sql` returns Baseline and Candidate counts and grand
   totals at four places, negative grouped amounts, underlying signed credit
   counts/amounts, component residual counts/net/absolute amounts and unknown
-  element counts. The baseline and candidate parent/credit metrics must match.
+  element counts. Construction differences must reconcile to newly included
+  credits, with the existing per-group cent rounding. Development and HCSS
+  parent/credit metrics must match their baselines.
 - `audits/<source>-saved-view-group-comparison.sql` compares every original grouping field,
   metadata value, row count, null-total count and four-place total. It returns only
   changed or missing/added groups; a preserved projection returns zero rows. It
@@ -64,7 +66,7 @@ comparison files are local regression references; use the saved-view versions li
 Regenerate after a query revision with
 `python creator/workflows/budget-actual-elements/analytics/prepare_read_only_audits.py`.
 
-The complete native summaries preserve all original grouped row counts and grand
+The original element-release native summaries preserved all grouped row counts and grand
 totals: HCSS 1,800 rows; GP Construction 1,660 rows; GP Development 235 rows.
 GP Development retains six negative groups and their original total. Both GP
 sources have zero residual and unclassified rows. HCSS has 409 residual groups

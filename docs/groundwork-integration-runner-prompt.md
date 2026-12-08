@@ -110,7 +110,8 @@ View IDs and selected columns alone cannot reconstruct all joins or calculations
 Actuals”; source `GP - Job Cost Detail MSTR+HIST (JC00701+JC30101)`. Group by
 `WS_Job_Number_Trim`, `Cost_Code_Number_1`, `Cost_Code_Number_2`; preserve
 `MAX(Cost_Code_Description)`, `ROUND(SUM(Cost_Code_Act_Cost_TTD),2)` as
-`Total_Actuals`, minor range `[3000,4000)` and current positive-amount filter.
+`Total_Actuals` and minor range `[3000,4000)`. Include all signed nonzero
+amounts, including credits with no positive cost in the same group.
 Cost_Element 1–5 maps respectively to Labor, Materials, Equipment, Subcontractor,
 Other. Return diagnostic `Unclassified_Actuals` and `Unclassified_Count`;
 unknown GP element identities block import.
