@@ -8,6 +8,7 @@ list Construction_Actions
 		Dev_Notes as "Dev Notes"
 		Dev_Mgr as "Dev Mgr"
 		Status
+		Duration_Days as "Duration (Days)"
 		Start_Date as "Start Date"
 		Due_Date as "Due Date"
 		Complete_Date as "Complete Date"
@@ -40,6 +41,7 @@ list Construction_Actions
 					Dev_Notes as "Dev Notes"
 					Dev_Mgr as "Dev Mgr"
 					Status
+					Duration_Days as "Duration (Days)"
 					Start_Date as "Start Date"
 					Due_Date as "Due Date"
 				)
@@ -88,6 +90,7 @@ list Construction_Actions
 					Dev_Notes as "Dev Notes"
 					Dev_Mgr as "Dev Mgr"
 					Status
+					Duration_Days as "Duration (Days)"
 					Start_Date as "Start Date"
 					Due_Date as "Due Date"
 					Complete_Date as "Complete Date"

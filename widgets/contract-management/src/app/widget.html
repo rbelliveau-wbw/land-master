@@ -2002,16 +2002,16 @@ select.apr-in{cursor:pointer}
 .arow-title .action-approval-badge,.d-title .action-approval-badge{margin-inline-start:8px}
 .d-title:has(.action-approval-badge){white-space:normal}
 </style>
-<script src="success-feedback.js?v=1.62.68"></script>
-<link rel="stylesheet" href="interaction-motion.css?v=1.62.68">
-<script src="interaction-motion.js?v=1.62.68"></script>
-<script src="interaction-surfaces.js?v=1.62.68"></script>
-<script src="number-edit-commit.js?v=1.62.68"></script>
-<script src="number-transitions.js?v=1.62.68"></script>
-<script src="number-surfaces.js?v=1.62.68"></script>
-<link rel="stylesheet" href="number-transitions.css?v=1.62.68">
-<link rel="stylesheet" href="report-layout.css?v=1.62.68">
-<link rel="stylesheet" href="construction-board.css?v=1.62.68">
+<script src="success-feedback.js?v=1.62.69"></script>
+<link rel="stylesheet" href="interaction-motion.css?v=1.62.69">
+<script src="interaction-motion.js?v=1.62.69"></script>
+<script src="interaction-surfaces.js?v=1.62.69"></script>
+<script src="number-edit-commit.js?v=1.62.69"></script>
+<script src="number-transitions.js?v=1.62.69"></script>
+<script src="number-surfaces.js?v=1.62.69"></script>
+<link rel="stylesheet" href="number-transitions.css?v=1.62.69">
+<link rel="stylesheet" href="report-layout.css?v=1.62.69">
+<link rel="stylesheet" href="construction-board.css?v=1.62.69">
 </head>
 <body>
 
@@ -2060,7 +2060,7 @@ select.apr-in{cursor:pointer}
    ============================================================ */
 
 var CFG = {
-  version: "1.62.68", pageSize: 200, maxPages: 25,
+  version: "1.62.69", pageSize: 200, maxPages: 25,
   creatorHost: "https://creatorapp.zoho.com",
   creatorOwner: "wbdevelopment",
   creatorApp: "land-master",
@@ -2102,14 +2102,20 @@ var CONTRACT_STATUSES = ["Proposed","New","Hold","Approval Rejected","Feasibilit
 var TYPES = ["ACQ (PSA)","ACQ (LOI)","Amendment","CCR","Commercial Sale","DA","Issue","Lot (Amendment)","Lot (Master)","Master Services Agreement","NSSA","Service Agreement"];
 /* Manual Acquisitions use the same Proposed parent/review flow as other types. */
 var CONSTRUCTION_TYPES=["Internal","Offsite","Amenity","MUD Bid"];
-var CONSTRUCTION_STATUSES=["Proposed","New","Hold","Rejected","Feasibility","Awaiting Purchasing","Awaiting Development","Awaiting Other","Approved","Complete","Cancelled"];
+var CONSTRUCTION_STATUSES=["Proposed","New","Hold","Awaiting Purchasing","Awaiting Development","Awaiting Other","Awaiting Approvals","Approved","Complete","Cancelled"];
+var CONSTRUCTION_HISTORICAL_STATUSES=["Rejected","Feasibility"];
 var CONSTRUCTION_PLANS=["Prelim","First Round","Final"],CONSTRUCTION_PRIORITIES=["ASAP","High","Medium"];
 function workModule(row){return String(row&&row.Work_Module||'').trim().toLowerCase()==='construction'?'construction':'legal';}
 function constructionMode(){return S.workMode==='construction';}
 function modeContracts(){return S.contracts.filter(workVisible);}
 function isAcqType(type){return type==="ACQ (PSA)"||type==="ACQ (LOI)";}
 function workTypes(mode){return (mode||S.workMode)==='construction'?CONSTRUCTION_TYPES.slice():TYPES.slice();}
-function workStatusLabel(status,row){return String(status)==='Proposed'&&(row?workModule(row)==='construction':constructionMode())?'Pending Review':String(status||'New');}
+function workStatusLabel(status,row){
+  var construction=row?workModule(row)==='construction':constructionMode();
+  if(construction&&status==='Proposed')return 'Pending Review';
+  if(construction&&status==='Awaiting Approvals')return 'Awaiting Approval';
+  return String(status||'New');
+}
 function workNoun(row){return (row?workModule(row)==='construction':constructionMode())?'Construction Task':'Legal Task';}
 function constructionMudLabel(value){return value===true||String(value).toLowerCase()==='true'?'Yes':value===false||String(value).toLowerCase()==='false'?'No':String(value||'');}
 function constructionAccess(){return S.acc.known===true&&(S.acc.constructionEditAll===true||S.acc.constructionSubmit===true);}
@@ -2612,6 +2618,8 @@ function contractFieldSave(el,grid){
   if(contractHasReviews()&&!(S.contractFieldActive>0))return Promise.resolve(false);
   var revision=(S.contractFieldRevision||0)+1;S.contractFieldRevision=revision;
   var data={};data[field]=value;var updates=[],needRender=false;
+  var refreshSchedule=field==='Start_Date'&&raw&&workModule(parent)==='construction'&&constructionTemplateDuration(action)
+    &&String(actionsFor(parent.ID)[0]?.ID)===String(id);
   if(field==='Status'&&raw==='Complete'&&!truthy(action.Complete)){data.Complete=true;data.Current_Action=false;if(!toInput(action.Complete_Date))data.Complete_Date=toZoho(todayInput());updates.push([id,data]);advanceCurrent(id,updates);needRender=true;}
   else if(field==='Status'&&raw!=='Complete'&&truthy(action.Complete)){data.Complete=false;data.Complete_Date='';updates.push([id,data]);var pending={};pending[id]=data;ensureCurrentUpdates(lookupId(action.Contract1),updates,pending);needRender=true;}
   else updates.push([id,data]);
@@ -2627,7 +2635,17 @@ function contractFieldSave(el,grid){
     if(drafts[key]!==captured)return true;
     delete drafts[key];saveTarget(el).classList.remove('dirty','saving','save-err');
     if(captured.scope===contractMutationScope()&&captured.generation===(S.contractNavigationGeneration||0)&&el.isConnected!==false){if(grid){el.classList.add('eg-saved');setTimeout(function(){el.classList.remove('eg-saved');},1400);}else{flashSaved(el);afState(id,'ok');}if(window.LMSuccess)LMSuccess.inline(key,'Action changes saved.','action changes',function(){return !drafts[key]&&captured.scope===contractMutationScope()&&captured.generation===(S.contractNavigationGeneration||0);});}
-    if(field==='Dev_Notes'&&String(value).trim())claimOwnership(captured.parentId);return true;
+    if(field==='Dev_Notes'&&String(value).trim())claimOwnership(captured.parentId);
+    if(refreshSchedule){
+      var dataGeneration=S.contractDataGeneration;
+      return sdkGetAll(CFG.reports.actions,'(Contract1 == '+captured.parentId+')',{fresh:true}).then(function(rows){
+        if(dataGeneration!==S.contractDataGeneration||captured.scope!==contractMutationScope())return true;
+        rows.forEach(function(row){var existing=findAction(row.ID);if(existing)Object.assign(existing,row);});
+        if(captured.generation===(S.contractNavigationGeneration||0))renderAll();
+        return true;
+      }).catch(function(){return true;});
+    }
+    return true;
   }).catch(function(error){
     captured.status=contractDefiniteRejection(error)?'failed':error&&error.noReplay||contractHasReviews()?'unknown':'failed';captured.error=error;var current=drafts[key];if(current){current.status=captured.status;current.error=error;saveTarget(current.el).classList.remove('saved-ok','eg-saved','saving');saveTarget(current.el).classList.add('dirty','save-err');}
     afState(id,'bad');banner('err','Save failed: '+errText(error));return false;
@@ -4338,7 +4356,9 @@ function setContractStatus(id,status,priority){
    an existing contract drops the contract out of the list into Review. It stays
    in the picker only while it is the current value. */
 function pickableContractStatuses(cur){
-  return allContractStatuses().filter(function(s){ return s!=="Proposed"||s===cur; });
+  return allContractStatuses().filter(function(s){
+    return s===cur||s!=="Proposed"&&(!constructionMode()||CONSTRUCTION_HISTORICAL_STATUSES.indexOf(s)<0);
+  });
 }
 function allContractStatuses(){
   var out=constructionMode()?CONSTRUCTION_STATUSES.slice():CONTRACT_STATUSES.slice();
@@ -4362,7 +4382,7 @@ var STATUS_COLORS={
 };
 var CONSTRUCTION_STATUS_DOTS={
   "Hold":"#a21c63","Proposed":"#7e22ce","New":"#1d4ed8","Rejected":"#be123c","Feasibility":"#0e7490",
-  "Awaiting Purchasing":"#b45309","Awaiting Development":"#c2410c","Awaiting Other":"#a21caf",
+  "Awaiting Purchasing":"#b45309","Awaiting Development":"#c2410c","Awaiting Other":"#a21caf","Awaiting Approvals":"#4338ca",
   "Approved":"#0f766e","Complete":"#15803d","Cancelled":"#475569"
 };
 function statusDotColor(label){return (constructionMode()&&CONSTRUCTION_STATUS_DOTS[label])||(STATUS_COLORS[label]||["#eef2f7","#5c7394"])[1];}
@@ -4513,6 +4533,7 @@ function cbo(o){
 function cboStatus(o){
   var opts=(o.opts||(o.aid?workActionStatuses(findAction(o.aid)):constructionMode()?CONSTRUCTION_STATUSES:ACTION_STATUSES)).slice();
   if(o.value&&opts.indexOf(o.value)<0) opts.push(o.value);
+  if(constructionMode())opts=opts.map(function(status){return {v:status,label:workStatusLabel(status)};});
   return cbo({id:o.id,cls:(o.cls||"")+" cbo-status",af:o.af,aid:o.aid,value:o.value,opts:opts,dots:true,
               style:"background-color:"+o.bg+";color:"+o.fg,title:o.title,
               onpick:(o.onpick?o.onpick+";":"")+"cboRepaintStatus(el,value)"});
@@ -6500,7 +6521,9 @@ function constructionReviewRun(cid,ok){
     var parent=results[0];if(parent.length!==1||parent[0].ID!==String(cid)||workModule(parent[0])!=='construction'||parent[0].Status!=='Proposed'||!constructionEditAccess())throw new Error('The request or review access changed. Refresh before reviewing.');
     Object.assign(c,parent[0]);var rows=results[1],children=rows.filter(function(row){return lookupId(row.Contract1)===String(cid);}),templates=[];
     if(ok&&!children.length){if(contractTemplateCapability(rows)!=='current')throw new Error('Construction task templates are unavailable. Refresh before accepting.');templates=rows.filter(function(row){return isTemplateRow(row)&&workModule(row)==='construction'&&row.Type_field===parent[0].Contract_Type;}).sort(function(a,b){return num(a.Sort_Order)-num(b.Sort_Order);});}
-    var chain=Promise.resolve();templates.forEach(function(template,index){contractWorkflowReserve(run,'action-'+index,'add',CFG.forms.action);chain=chain.then(function(){return contractWorkflowStep(run,'action-'+index,'add',CFG.forms.action,'',{Contract1:String(cid),Work_Module:'Construction',Contract_Action:template.Contract_Action,Sort_Order:index+1,Status:'New',Complete:false,Current_Action:index===0});});});
+    var chain=Promise.resolve();templates.forEach(function(template,index){contractWorkflowReserve(run,'action-'+index,'add',CFG.forms.action);chain=chain.then(function(){var data={Contract1:String(cid),Work_Module:'Construction',Contract_Action:template.Contract_Action,Sort_Order:index+1,Status:'New',Complete:false,Current_Action:index===0};
+      if(constructionTemplateDuration(template))data.Duration_Days=constructionTemplateDuration(template);
+      return contractWorkflowStep(run,'action-'+index,'add',CFG.forms.action,'',data);});});
     if(ok)children.filter(function(action){return action.Status==='Proposed';}).forEach(function(action,index){contractWorkflowReserve(run,'existing-action-'+index,'update',CFG.reports.actions);chain=chain.then(function(){return contractWorkflowStep(run,'existing-action-'+index,'update',CFG.reports.actions,String(action.ID),{Status:'New'},true);});});
     contractWorkflowReserve(run,'parent-final-status','update',CFG.reports.contracts);return chain.then(function(){return contractWorkflowStep(run,'parent-final-status','update',CFG.reports.contracts,String(cid),{Status:ok?'New':'Rejected'},true);});
   }).then(function(){return contractWorkflowFinish(run);}).catch(function(error){return contractWorkflowFinish(run,error);});
@@ -7046,10 +7069,22 @@ function showManageActions(){
    which is what the FLIP measures against. */
 var maKeySeq=0;
 function maKey(){ return "mk"+(++maKeySeq); }
+function constructionTemplateDuration(row){
+  var duration=Number(row&&row.Duration_Days);
+  return Number.isInteger(duration)&&duration>=1&&duration<=365?duration:null;
+}
+function constructionTemplateDurationsAvailable(){
+  return constructionMode()&&(S.demo||S.actions.some(function(row){return contractOwn(row,'Duration_Days');}));
+}
+function maSetDuration(i,value){
+  if(!constructionTemplateDurationsAvailable()||!S.maDraft[i])return;
+  S.maDraft[i].duration=value;
+  maRefreshBar();
+}
 function maLoadDraft(){
   if(contractTemplateCapability(S.actions)==='unavailable')return false;
   S.maDraft=templatesFor(S.maType).map(function(r){
-    return {id:String(r.ID),title:String(r.Contract_Action||""),key:maKey(),requiresApproval:requiresActionApproval(r)};
+    return {id:String(r.ID),title:String(r.Contract_Action||""),key:maKey(),requiresApproval:requiresActionApproval(r),duration:constructionMode()?String(constructionTemplateDuration(r)||''):''};
   });
 }
 function maPickType(t){
@@ -7063,12 +7098,12 @@ function maPickType(t){
     /* put the picklist back on the type the draft still belongs to */
     onDismiss:renderAll});
 }
-function maBaseline(){ return templatesFor(S.maType).map(function(r){ return {id:String(r.ID),title:String(r.Contract_Action||""),requiresApproval:requiresActionApproval(r)}; }); }
+function maBaseline(){ return templatesFor(S.maType).map(function(r){ return {id:String(r.ID),title:String(r.Contract_Action||""),requiresApproval:requiresActionApproval(r),duration:constructionMode()?String(constructionTemplateDuration(r)||''):''}; }); }
 function maDirty(){
   if(contractTemplateCapability(S.actions)==='unavailable')return Array.isArray(S.maDraft);
   var a=S.maDraft||[], b=maBaseline();
   if(a.length!==b.length) return true;
-  for(var i=0;i<a.length;i++){ if(a[i].id!==b[i].id||a[i].title!==b[i].title||!!a[i].requiresApproval!==b[i].requiresApproval) return true; }
+  for(var i=0;i<a.length;i++){ if(a[i].id!==b[i].id||a[i].title!==b[i].title||!!a[i].requiresApproval!==b[i].requiresApproval||String(a[i].duration||'')!==b[i].duration) return true; }
   return false;
 }
 /* Typing must not re-render - it would kill the caret. Only the header, which
@@ -7106,6 +7141,7 @@ function tplRowsHTML(ns,list){
       +'<span class="ma-num" draggable="true" data-mdrag="'+i+'" title="Drag to reorder">'+(i+1)+'</span>'
       +'<input value="'+attr(r.title)+'" oninput="'+ns+'SetTitle('+i+',this.value)" placeholder="Action title" autocomplete="off"'
       +' onkeydown="if(event.key===\'Enter\'){event.preventDefault();'+ns+'Add();}"/>'
+      +(ns==='ma'&&constructionTemplateDurationsAvailable()?'<label class="ma-duration">Duration (Days)<input type="number" min="1" max="365" step="1" value="'+attr(r.duration||'')+'" aria-label="Duration in Days for Action '+(i+1)+'" oninput="maSetDuration('+i+',this.value)"/></label>':'')
       +(actionApprovalTemplateAvailable()?'<label class="ma-requires"><input type="checkbox" '+(r.requiresApproval?'checked ':'')+
         'onchange="setDraftActionApproval(\''+ns+'\','+i+',this.checked)"/>Requires Approval</label>':'')
       +'<button class="ma-kebab" title="More options" onclick="'+ns+'Kebab(event,'+i+')"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>'
@@ -7245,6 +7281,7 @@ function renderManageActions(){
     +'<div class="ma-bar" id="ma_bar" style="display:flex;align-items:center;gap:9px">'+maBarInner()+'</div>'
     +'</div>';
   var d=S.maDraft||[];
+  if(constructionTemplateDurationsAvailable())h+='<p class="ma-duration-guidance">Enter calendar days for each scheduled action. Set the first action’s Start Date in a request to fill the checklist’s dates.</p>';
   h+=(tplRowsHTML("ma",d)||'<div class="ma-empty">No template actions for '+esc(S.maType)+' yet \u2014 add the first one below.</div>');
   h+=tplAddHTML("ma",d.length);
   h+='</div>';   /* .ma-panel */
@@ -7266,7 +7303,11 @@ function maSave(){
     var el=document.querySelectorAll(".ma-act > input")[blank]; if(el) el.focus();
     return;
   }
-  var draft=(S.maDraft||[]).map(function(r){ return {id:r.id,title:String(r.title||"").trim(),requiresApproval:!!r.requiresApproval}; })
+  var withDurations=constructionTemplateDurationsAvailable();
+  if(withDurations&&(S.maDraft||[]).some(function(row){return row.duration&&!constructionTemplateDuration({Duration_Days:row.duration});})){
+    banner("err","Enter a whole number from 1 to 365 or leave the duration blank.");return;
+  }
+  var draft=(S.maDraft||[]).map(function(r){ return {id:r.id,title:String(r.title||"").trim(),requiresApproval:!!r.requiresApproval,duration:String(r.duration||'')}; })
     .filter(function(r){ return r.title; });
   var base=maBaseline();
   var keptIds={}; draft.forEach(function(r){ if(r.id) keptIds[r.id]=1; });
@@ -7279,9 +7320,11 @@ function maSave(){
       ops.push({kind:"create",data:{Contract_Action:r.title,Type_field:type,Template_Action:true,Work_Module:constructionMode()?'Construction':'Legal',
         Sort_Order:i+1,Status:"New",Complete:false,Current_Action:false}});
       if(r.requiresApproval)ops[ops.length-1].data.Requires_Approval=true;
-    } else if(!prev||prev.title!==r.title||prev.requiresApproval!==r.requiresApproval||num((templatesFor(type).filter(function(x){return String(x.ID)===r.id;})[0]||{}).Sort_Order)!==i+1){
+      if(withDurations&&r.duration)ops[ops.length-1].data.Duration_Days=Number(r.duration);
+    } else if(!prev||prev.title!==r.title||prev.requiresApproval!==r.requiresApproval||withDurations&&prev.duration!==r.duration||num((templatesFor(type).filter(function(x){return String(x.ID)===r.id;})[0]||{}).Sort_Order)!==i+1){
       ops.push({kind:"update",id:r.id,data:{Contract_Action:r.title,Sort_Order:i+1,Type_field:type,Template_Action:true,Work_Module:constructionMode()?'Construction':'Legal'}});
       if(!constructionMode()&&prev&&prev.requiresApproval!==r.requiresApproval)ops[ops.length-1].data.Requires_Approval=r.requiresApproval;
+      if(withDurations&&(!prev||prev.duration!==r.duration))ops[ops.length-1].data.Duration_Days=r.duration?Number(r.duration):'';
     }
   });
   removed.forEach(function(r){ ops.push({kind:"delete",id:r.id}); });
@@ -10151,7 +10194,7 @@ function drillRow(c){
       +row+form+'</div>';
   }).join("");
   var st=statsFor(c.ID);
-  return '<tr class="drillrow'+(construction?' construction-drill':'')+'"><td colspan="7" style="padding:0;max-width:none;white-space:normal">'
+  return '<tr class="drillrow'+(construction?' construction-drill':'')+'"><td colspan="'+(construction?8:7)+'" style="padding:0;max-width:none;white-space:normal">'
     +'<div class="drillbox">'
     +'<div class="drill-facts">'+(facts.join("")||'<div class="dfact"><span>Info</span><span>—</span></div>')
     +'<div class="drill-btns">'
@@ -10184,6 +10227,7 @@ function statusCellChange(cid,status,priority){
   if(String(c.Status||'')==='Proposed'){banner('err','Proposed status is read-only. Accept this contract in Review with Approval Queue access.');renderAll();return;}
   if(!mayEdit(cid)){ banner("err",lockedById(cid)?"This contract is complete and locked.":"You do not have access to change contract status."); renderAll(); return; }
   if(priority!==undefined&&(!constructionMode()||workModule(c)!=='construction'||CONSTRUCTION_PRIORITIES.indexOf(priority)<0))return;
+  if(workModule(c)==='construction'&&status!==c.Status&&CONSTRUCTION_HISTORICAL_STATUSES.indexOf(status)>=0)return;
   if(guardLotCompletion(c,status)) return;
   var openActs=actionsFor(cid).filter(function(a){ return !truthy(a.Complete); });
   if(status==="Complete"&&openActs.length){
@@ -10228,7 +10272,7 @@ function statusCell(c){
   if(contractLocked(c)||!mayEdit(c.ID))
     return '<span class="contract-status-readonly lockchip" style="background:'+col[0]+';color:'+col[1]+'" title="Complete — read-only.">'
       +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
-      +esc(cur)+'</span>';
+      +esc(workStatusLabel(cur,c))+'</span>';
   return cboStatus({cls:"cbo-pill",value:cur,opts:pickableContractStatuses(cur),bg:col[0],fg:col[1],
                     onpick:"statusCellChange('"+c.ID+"',value)"});
 }
@@ -10299,8 +10343,29 @@ function currentActionSummaryCells(c){
     +(meta.length?'<div class="action-summary-meta">'+meta.join(' · ')+'</div>':'')+'</td>'
     +'<td class="action-summary-status">'+(label?'<span class="contract-status-readonly" title="Current action status — read only" style="background:'+col[0]+';color:'+col[1]+'">'+esc(workStatusLabel(label,c))+'</span>':'<span class="subtle">—</span>')+'</td>';
 }
+function constructionListName(c){
+  var name=String(c.Contract_Name||'Request '+c.ID),project=contractLocationRef(c).label;
+  if(!project||name.toLowerCase().indexOf(project.toLowerCase())!==0)return name;
+  var suffix=name.slice(project.length).match(/^\s+(?:[-–—·:]\s*)?(.+)$/);
+  return suffix&&suffix[1].trim()||name;
+}
+function constructionListPriority(c){
+  var priority=String(c.Priority||'');
+  if(CONSTRUCTION_PRIORITIES.indexOf(priority)<0)return '';
+  var label=priority+' Priority';
+  return '<span class="construction-list-signal" data-priority="'+attr(priority)+'" role="img" title="'+attr(label)+'" aria-label="'+attr(label)+'">'+constructionPrioritySignal(priority)+'</span>';
+}
+function constructionDateNeededCell(c){
+  var date=toInput(c.Date_Needed),today=new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'});
+  var days=Math.round((Date.parse(date)-Date.parse(today))/86400000),indicator='';
+  if(Number.isFinite(days)&&['Complete','Cancelled','Rejected'].indexOf(c.Status)<0){
+    var tone=days<0?'overdue':days<7?'soon':'later',label=days<0?'Overdue':days===0?'Due Today':days<7?'Due Within a Week':'Due in a Week or More';
+    indicator='<span class="construction-list-signal" data-tone="'+tone+'" role="img" title="'+attr(label)+'" aria-label="'+attr(label)+'"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.7"/><path d="M8 4.6v3.7l2.4 1.5"/></svg></span>';
+  }
+  return '<td><span class="construction-list-needed">'+esc(fmtDate(c.Date_Needed)||'—')+indicator + '</span></td>';
+}
 function contractRow(c,branch){
-  var st=statsFor(c.ID);
+  var construction=workModule(c)==='construction';
   var open=!!S.drill[String(c.ID)];
   var familyClass=branch&&branch.kind==="master"?"lot-family-master ":branch&&branch.kind==="child"?"lot-child "+(branch.last?"lot-family-last ":""):"";
   var r='<tr data-contract-id="'+attr(c.ID)+'" class="'+familyClass+(open?"drilled":"")+'" onclick="toggleDrill(\''+c.ID+'\')" title="'+(open?"Collapse":"Expand actions & details")+'">'
@@ -10308,14 +10373,17 @@ function contractRow(c,branch){
     +'<button title="More options" onclick="event.stopPropagation();kebabMenu(event,\''+c.ID+'\')"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>'
     +'<button class="rc-chev" title="'+(open?"Collapse":"Expand")+'" onclick="event.stopPropagation();toggleDrill(\''+c.ID+'\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>'
     +'</span></td>'
+    +(construction?contractLocationCell(c):'')
     +'<td class="cname"><div class="lot-name-wrap">'+lotHierarchyControl(c,branch)+'<span class="cname-line">'
-      +'<span class="cname-title" title="'+attr(c.Contract_Name||("Contract "+c.ID))+'">'+esc(c.Contract_Name||("Contract "+c.ID))+'</span>'
+      +'<span class="cname-title" title="'+attr(c.Contract_Name||("Contract "+c.ID))+'">'+esc(construction?constructionListName(c):c.Contract_Name||("Contract "+c.ID))+'</span>'
+      +(construction?constructionListPriority(c):'')
       +'<span class="bldr-slot">'+(displayValue(c.Builder)?'<span class="bldr-pill" title="Builder / Counterparty: '+attr(displayValue(c.Builder))+'">'+esc(displayValue(c.Builder))+'</span>':'')+'</span>'
       +'<span class="cname-extras">'+(branch&&branch.context?'<span class="tag" title="Parent shown for matching children; this parent is outside the current filters.">Parent</span>':'')+contractTitleExtras(c,branch)+(truthy(c.Archive)?'<span class="tag" style="background:#eef2f7;color:#8ea0bd">Archived</span>':'')+'</span>'
     +'</span></div></td>'
     +ownerCell(c)
+    +(construction?constructionDateNeededCell(c):'')
     +'<td class="contract-summary-status" onclick="event.stopPropagation()">'+statusCell(c)+'</td>'
-    +contractLocationCell(c)
+    +(construction?'':contractLocationCell(c))
     +currentActionSummaryCells(c)
     +'</tr>';
   if(open) r+=drillRow(c);
@@ -10344,25 +10412,27 @@ function renderTable(list){
   rows.forEach(function(row){row.context=!matched[String(row.contract.ID)];});
   rows.forEach(function(row){var t=row.group;if(order.indexOf(t)<0)order.push(t);});
   sortTypes(order);
-  var body="";
+  var body="",construction=constructionMode();
   var focused=rows.some(function(row){ return !!S.drill[String(row.contract.ID)]; });
   var closedSections=requestSectionState();
   order.forEach(function(t,index){
     var group=rows.filter(function(row){return row.group===t;});
     if(!group.length) return;
     var sectionKey=JSON.stringify([S.workMode,t]),closed=!!closedSections[sectionKey],bodyId='request-section-'+index;
-    body+='<tbody><tr class="tgroup" data-section-key="'+attr(sectionKey)+'"><td colspan="7" style="--section-accent:'+typeColor(t)[1]+'"><button type="button" class="tgroup-toggle" data-section-key="'+attr(sectionKey)+'" aria-expanded="'+(!closed)+'" aria-controls="'+bodyId+'" onclick="toggleRequestSection(this)">'
+    body+='<tbody><tr class="tgroup" data-section-key="'+attr(sectionKey)+'"><td colspan="'+(construction?8:7)+'" style="--section-accent:'+typeColor(t)[1]+'"><button type="button" class="tgroup-toggle" data-section-key="'+attr(sectionKey)+'" aria-expanded="'+(!closed)+'" aria-controls="'+bodyId+'" onclick="toggleRequestSection(this)">'
       +'<span class="tgroup-chevron"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg></span>'
       +'<span class="tgroup-name">'+esc(t)+'</span><span class="tgroup-n">'+allRows.filter(function(row){return row.group===t&&matched[String(row.contract.ID)];}).length+'</span></button></td></tr></tbody>';
     body+='<tbody id="'+bodyId+'"'+(closed?' hidden':'')+'>'+group.map(function(row){return contractRow(row.contract,row);}).join("")+'</tbody>';
   });
   return '<div class="tablecard"><div class="tscroll"><table class="wtable ctable'+(focused?" focus":"")+'">'
-    +'<colgroup><col style="width:88px"/><col style="width:27%"/><col style="width:150px"/><col style="width:calc(150px + 2.1%)"/>'
-    +'<col style="width:11.9%"/><col/><col style="width:calc(150px + 2.1%)"/></colgroup>'
+    +(construction?'<colgroup><col style="width:88px"/><col style="width:15%"/><col style="width:22%"/><col style="width:130px"/><col style="width:126px"/><col style="width:158px"/><col/><col style="width:150px"/></colgroup>':
+      '<colgroup><col style="width:88px"/><col style="width:27%"/><col style="width:150px"/><col style="width:calc(150px + 2.1%)"/><col style="width:11.9%"/><col/><col style="width:calc(150px + 2.1%)"/></colgroup>')
     +'<thead><tr>'
     +'<th style="cursor:default"></th>'
-    +th("Contract Name","Contract_Name")+'<th style="cursor:default">Owner</th>'+th("Status","Status")
-    +th("Pro Forma / Project","Location")+"<th>Current Action</th>"
+    +(construction?th("Pro Forma / Project","Location"):'')
+    +th(construction?"Request Name":"Contract Name","Contract_Name")+'<th style="cursor:default">Owner</th>'
+    +(construction?'<th style="cursor:default">Date Needed</th>':'')+th("Status","Status")
+    +(construction?'':th("Pro Forma / Project","Location"))+"<th>Current Action</th>"
     +'<th style="cursor:default">Current Action Status</th>'
     +'</tr></thead>'+body+'</table></div></div>';
 }
@@ -10420,7 +10490,7 @@ function constructionBoardDropAllowed(cell,cid){
   if(!constructionMode())return true;
   var c=findContract(cid);if(!cell||!c||S.busy||!mayEdit(cid))return false;
   var priority=cell.getAttribute('data-priority'),current=String(c.Status||'New'),status=cell.getAttribute('data-status')||current;
-  return priority!==null&&(priority===constructionBoardPriority(c)||CONSTRUCTION_PRIORITIES.indexOf(priority)>=0)&&(status===current||current!=='Proposed'&&status!=='Proposed');
+  return priority!==null&&(priority===constructionBoardPriority(c)||CONSTRUCTION_PRIORITIES.indexOf(priority)>=0)&&(status===current||current!=='Proposed'&&status!=='Proposed'&&CONSTRUCTION_HISTORICAL_STATUSES.indexOf(status)<0);
 }
 function constructionBoardPriority(c){return String(c&&c.Priority||'').trim();}
 /* The full request editor also saves Priority through this native adapter.
@@ -10682,6 +10752,7 @@ function devMgrSelect(id,val){
 function statusSelect(id,val){
   var opts=constructionMode()?CONSTRUCTION_STATUSES.slice():ACTION_STATUSES.slice();
   if(val&&opts.indexOf(val)<0) opts.push(val);
+  if(constructionMode())opts=opts.map(function(status){return {v:status,label:workStatusLabel(status)};});
   return cbo({id:id,value:val,opts:opts,dots:true});
 }
 

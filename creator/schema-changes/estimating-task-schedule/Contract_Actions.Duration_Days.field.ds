@@ -1,0 +1,8 @@
+// Add the optional field to Contract_Actions. Expose it in Construction_Actions.
+Duration_Days
+(
+    type = number
+    displayname = "Duration (Days)"
+    maxchar = 3
+    width = small
+)

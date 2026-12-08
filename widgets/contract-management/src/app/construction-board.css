@@ -41,3 +41,13 @@
 .construction-priority-rail.over{background:#dce9f6;outline:2px dashed #82a9d8;outline-offset:-3px}
 .construction-board .bcol.over .bcol-drop{border-color:#9dbdf5;color:#24568c}
 @media(prefers-reduced-motion:reduce){.construction-board *{transition:none!important}}
+
+.construction-list-needed{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:14px}
+.construction-list-signal{display:inline-flex;flex:none;color:#526b8a;vertical-align:middle}
+.construction-list-signal svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.construction-list-signal[data-tone="overdue"],.construction-list-signal[data-priority="ASAP"]{color:#b6293e}
+.construction-list-signal[data-tone="soon"],.construction-list-signal[data-priority="High"]{color:#985708}
+
+.ma-duration{display:grid;gap:4px;width:126px;flex:none;font-size:14px;font-weight:600}
+.ma-act .ma-duration input{width:100%;font-size:14px}
+.ma-duration-guidance{padding:0 16px;font-size:14px;color:#526b8a}

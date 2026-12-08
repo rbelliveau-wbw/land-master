@@ -302,3 +302,26 @@ Pages. Keep the additive optional Creator fields and existing Construction data;
 do not delete or backfill request records as part of a widget rollback. Remove
 or disable only the new page/permissions/backend routing if native rollback is
 needed, and report that separately from the hosted widget rollback.
+
+## Estimating request list and template dates
+
+The Construction list puts Pro Forma / Project before Request Name. The visible
+request name omits the exact project prefix when present. Priority appears beside
+the name and Date Needed appears after Owner, with a Central Time due-date signal.
+Awaiting Approval uses Creator's shared Awaiting Approvals value. Historical
+Rejected and Feasibility requests remain available, and Review can still reject
+proposals. Ordinary status changes cannot select those historical statuses.
+
+Template durations count calendar days including the start date. The first
+action's Start Date fills blank dates on scheduled actions. An existing due date
+can move later tasks forward. Completed tasks and dates already entered are
+preserved. Blank durations leave an action unscheduled.
+
+The hosted list and status updates can run independently. To enable template
+scheduling, install Contract_Actions.Duration_Days, expose it in the quick,
+detail and export projections of Construction_Actions and All_Contract_Actions,
+install the updated Refresh_on_Submit_New_Con workflow and install the
+Schedule_Estimating_Actions edit-success workflow on Start_Date. Validate the
+optional duration in the native action validator as 1–365 days for Construction.
+The widget shows duration inputs after Creator returns the optional field.
+Creator publication is separate from the immutable widget release.
