@@ -238,7 +238,7 @@ string Create_LOI_Contract(string proformaId)
 						Complete=false
 						Current_Action=isFirstAction
 						Added_User=zoho.loginuser
-					];
+					]
 					seededTitles.add(actionTitle);
 				}
 			}

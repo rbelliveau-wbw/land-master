@@ -20,6 +20,7 @@ bool notifyLegalRecordAdded(string contractId,string actionId)
 			eventTitle = "Contract Added to Approval Queue";
 		}
 		detailHtml = "";
+		recipients = List();
 		if(ifnull(actionId,"").trim() != "")
 		{
 			// Review groups actions on a Proposed contract under the same queue entry.
@@ -33,15 +34,35 @@ bool notifyLegalRecordAdded(string contractId,string actionId)
 				return false;
 			}
 			eventTitle = "Action Added";
+			recipients.add("legal@wbdevelopment.com");
 			actor = ifnull(actionRow.Added_User,"Unknown").toString();
 			detailHtml = "<p><strong>Action</strong><br>" + thisapp.PF_Packet_Escape(ifnull(actionRow.Contract_Action,"").toString()) + "</p>";
+		}
+		else
+		{
+			settings = Settings[ID != 0];
+			configuredRecipients = ifnull(settings.Receive_Legal_Notifications,"").trim();
+			recipientEntries = configuredRecipients.replaceAll(";",",").toList(",");
+			for each  recipientEntry in recipientEntries
+			{
+				recipient = recipientEntry.trim().toLowerCase();
+				if(recipient.matches("^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+([.][A-Za-z0-9-]+)+$") && recipients.contains(recipient) == false)
+				{
+					recipients.add(recipient);
+				}
+			}
+			if(recipients.size() == 0)
+			{
+				info "Legal contract notification skipped for contract " + contractId + ": no valid Legal Notification Recipients are configured.";
+				return false;
+			}
 		}
 		viewUrl = "https://creatorapp.zoho.com/wbdevelopment/land-master/#Page:Legal";
 		body = "<div style='font:16px Arial,sans-serif;color:#172033;max-width:600px'><h2 style='color:#142d55'>" + eventTitle + "</h2><p><strong>Contract</strong><br>" + thisapp.PF_Packet_Escape(contractName) + "</p>" + detailHtml + "<p><strong>Added By</strong><br>" + thisapp.PF_Packet_Escape(actor) + "</p><p><a href='" + viewUrl + "' style='background:#1d4d91;color:#fff;font-weight:bold;padding:10px 16px;text-decoration:none'>Open Legal</a></p></div>";
 		sendmail
 		[
 			from :"Notifications@wbdevelopment.com"
-			to :"legal@wbdevelopment.com"
+			to :recipients
 			subject :eventTitle + " | " + contractName.replaceAll("[\r\n]+"," ")
 			message :body
 		]

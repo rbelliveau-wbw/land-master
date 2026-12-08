@@ -32,7 +32,7 @@ assert.equal(legalUrl, 'https://creatorapp.zoho.com/wbdevelopment/land-master/#P
 assert.match(legalRecordNotification, /href='" \+ viewUrl \+ "'[^>]*>Open Legal<\/a>/);
 
 // Exercise the native mail decision with Creator lookup rows and a local outbox.
-const intercepted = legalRecordNotification.replace(/sendmail\s*\[[\s\S]*?subject\s*:\s*(.+)\r?\n\s*message\s*:\s*(.+)\r?\n\s*\]/, 'outbox.push([$1, $2]);');
+const intercepted = legalRecordNotification.replace(/sendmail\s*\[[\s\S]*?to\s*:\s*(.+)\r?\n\s*subject\s*:\s*(.+)\r?\n\s*message\s*:\s*(.+)\r?\n\s*\]/, 'outbox.push([$2, $3, JSON.stringify($1)]);');
 assert.notEqual(intercepted, legalRecordNotification, 'Fixture must intercept the only sendmail call.');
 const outbox = [];
 const context = vm.createContext({outbox});
@@ -40,9 +40,17 @@ vm.runInContext(`
   function ifnull(value, fallback) { return value == null ? fallback : value; }
   function info() {}
   String.prototype.toLong = function() { return String(this); };
+  function List() { return []; }
+  String.prototype.toList = function(separator) { return this.split(separator); };
+  String.prototype.matches = function(pattern) { return new RegExp(pattern).test(this); };
+  Array.prototype.add = function(value) { this.push(value); };
+  Array.prototype.contains = function(value) { return this.includes(value); };
+  Array.prototype.size = function() { return this.length; };
+  var configuredRecipients = ' First@Example.com ; first@example.com, invalid, second@example.com ';
   var currentStatus = 'Proposed';
   var thisapp = {PF_Packet_Escape(value) { return value; }};
   function query(form, predicate) {
+    if (form === 'Settings') return {Receive_Legal_Notifications:configuredRecipients};
     var rows = form === 'Contract'
       ? [{ID:'100', Work_Module:'Legal', Contract_Name:'ACQ (LOI) - Fixture', Added_User:'test', Status:currentStatus},
          {ID:'101', Work_Module:'Construction', Contract_Name:'Construction Fixture', Added_User:'test', Status:'Proposed'}]
@@ -67,10 +75,14 @@ vm.runInContext(`
   notifyLegalRecordAdded('100', '204');
   notifyLegalRecordAdded('100', '205');
   notifyLegalRecordAdded('100', '206');
+  configuredRecipients = 'invalid';
+  notifyLegalRecordAdded('100', '');
 `, context);
 assert.deepEqual(outbox.map(([subject]) => subject), [
   'Contract Added to Approval Queue | ACQ (LOI) - Fixture',
   'Action Added | ACQ (LOI) - Fixture',
 ]);
 assert.match(outbox[1][1], /Action Added Later/);
+assert.deepEqual(JSON.parse(outbox[0][2]), ['first@example.com', 'second@example.com']);
+assert.deepEqual(JSON.parse(outbox[1][2]), ['legal@wbdevelopment.com']);
 console.log(`Application email sender checks passed (${checked} sendmail blocks).`);
