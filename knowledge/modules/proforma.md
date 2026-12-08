@@ -1533,6 +1533,6 @@ Saving an editable Pro Forma with a Project Start before the current month opens
 
 ## Land Sale Installment Editing (1.80.169)
 
-Committing Sale Installments updates the draft grid. Add Installment appends a row and updates the count. The editor fills missing rows when an editable Pro Forma already has a Land Sale amount and a larger saved count. Retained rows keep their dates and allocations when adding rows. New rows split any unallocated amount, with the final row taking the rounding remainder. Changes persist through Save Pro Forma.
+Committing Sale Installments updates the draft grid. Add Row appends a row and updates the count. As of 1.80.170, it uses the same blue plus control as the PID/MUD editor. The editor fills missing rows when an editable Pro Forma already has a Land Sale amount and a larger saved count. Retained rows keep their dates and allocations when adding rows. New rows split any unallocated amount, with the final row taking the rounding remainder. Changes persist through Save Pro Forma.
 
 The affected data uses Add_Pro_Forma.Land_Sale, Add_Pro_Forma.Sale_Installments and the existing Land_Installments sale rows. The existing save function and API contract apply. The release requires the widget Pages deployment. Rollback uses Production widget version 1.80.168.
