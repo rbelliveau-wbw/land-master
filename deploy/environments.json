@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-08T17:54:07.794Z",
+  "generated_at": "2026-12-08T18:54:13.496Z",
   "note": "Creator registrations retain stable Production URLs. Migrated widget loaders select frontend assets using the authenticated Creator initialization environment; Custom API routing also follows that environment.",
   "environments": {
     "development": {
       "proforma-manager": "1.80.168",
       "budget-manager": "122.29.163",
       "land-master": "8.17.35",
-      "contract-management": "1.62.69",
+      "contract-management": "1.62.71",
       "tax-center": "19.17.41",
       "milestone-gantt": "1.1.21",
       "manage-lots": "0.13.22",
@@ -31,7 +31,7 @@
       "proforma-manager": "1.80.168",
       "budget-manager": "122.29.163",
       "land-master": "8.17.35",
-      "contract-management": "1.62.69",
+      "contract-management": "1.62.71",
       "tax-center": "19.17.41",
       "milestone-gantt": "1.1.21",
       "manage-lots": "0.13.22",

@@ -2002,16 +2002,16 @@ select.apr-in{cursor:pointer}
 .arow-title .action-approval-badge,.d-title .action-approval-badge{margin-inline-start:8px}
 .d-title:has(.action-approval-badge){white-space:normal}
 </style>
-<script src="success-feedback.js?v=1.62.69"></script>
-<link rel="stylesheet" href="interaction-motion.css?v=1.62.69">
-<script src="interaction-motion.js?v=1.62.69"></script>
-<script src="interaction-surfaces.js?v=1.62.69"></script>
-<script src="number-edit-commit.js?v=1.62.69"></script>
-<script src="number-transitions.js?v=1.62.69"></script>
-<script src="number-surfaces.js?v=1.62.69"></script>
-<link rel="stylesheet" href="number-transitions.css?v=1.62.69">
-<link rel="stylesheet" href="report-layout.css?v=1.62.69">
-<link rel="stylesheet" href="construction-board.css?v=1.62.69">
+<script src="success-feedback.js?v=1.62.71"></script>
+<link rel="stylesheet" href="interaction-motion.css?v=1.62.71">
+<script src="interaction-motion.js?v=1.62.71"></script>
+<script src="interaction-surfaces.js?v=1.62.71"></script>
+<script src="number-edit-commit.js?v=1.62.71"></script>
+<script src="number-transitions.js?v=1.62.71"></script>
+<script src="number-surfaces.js?v=1.62.71"></script>
+<link rel="stylesheet" href="number-transitions.css?v=1.62.71">
+<link rel="stylesheet" href="report-layout.css?v=1.62.71">
+<link rel="stylesheet" href="construction-board.css?v=1.62.71">
 </head>
 <body>
 
@@ -2060,7 +2060,7 @@ select.apr-in{cursor:pointer}
    ============================================================ */
 
 var CFG = {
-  version: "1.62.69", pageSize: 200, maxPages: 25,
+  version: "1.62.71", pageSize: 200, maxPages: 25,
   creatorHost: "https://creatorapp.zoho.com",
   creatorOwner: "wbdevelopment",
   creatorApp: "land-master",
@@ -2618,7 +2618,7 @@ function contractFieldSave(el,grid){
   if(contractHasReviews()&&!(S.contractFieldActive>0))return Promise.resolve(false);
   var revision=(S.contractFieldRevision||0)+1;S.contractFieldRevision=revision;
   var data={};data[field]=value;var updates=[],needRender=false;
-  var refreshSchedule=field==='Start_Date'&&raw&&workModule(parent)==='construction'&&constructionTemplateDuration(action)
+  var refreshSchedule=field==='Start_Date'&&raw&&workModule(parent)==='construction'
     &&String(actionsFor(parent.ID)[0]?.ID)===String(id);
   if(field==='Status'&&raw==='Complete'&&!truthy(action.Complete)){data.Complete=true;data.Current_Action=false;if(!toInput(action.Complete_Date))data.Complete_Date=toZoho(todayInput());updates.push([id,data]);advanceCurrent(id,updates);needRender=true;}
   else if(field==='Status'&&raw!=='Complete'&&truthy(action.Complete)){data.Complete=false;data.Complete_Date='';updates.push([id,data]);var pending={};pending[id]=data;ensureCurrentUpdates(lookupId(action.Contract1),updates,pending);needRender=true;}
@@ -2637,13 +2637,10 @@ function contractFieldSave(el,grid){
     if(captured.scope===contractMutationScope()&&captured.generation===(S.contractNavigationGeneration||0)&&el.isConnected!==false){if(grid){el.classList.add('eg-saved');setTimeout(function(){el.classList.remove('eg-saved');},1400);}else{flashSaved(el);afState(id,'ok');}if(window.LMSuccess)LMSuccess.inline(key,'Action changes saved.','action changes',function(){return !drafts[key]&&captured.scope===contractMutationScope()&&captured.generation===(S.contractNavigationGeneration||0);});}
     if(field==='Dev_Notes'&&String(value).trim())claimOwnership(captured.parentId);
     if(refreshSchedule){
-      var dataGeneration=S.contractDataGeneration;
-      return sdkGetAll(CFG.reports.actions,'(Contract1 == '+captured.parentId+')',{fresh:true}).then(function(rows){
-        if(dataGeneration!==S.contractDataGeneration||captured.scope!==contractMutationScope())return true;
-        rows.forEach(function(row){var existing=findAction(row.ID);if(existing)Object.assign(existing,row);});
-        if(captured.generation===(S.contractNavigationGeneration||0))renderAll();
+      return refreshConstructionActionDates(captured.parentId,captured.scope,S.contractDataGeneration).then(function(){
+        if(captured.generation===(S.contractNavigationGeneration||0)&&!contractHasFieldDrafts())renderAll();
         return true;
-      }).catch(function(){return true;});
+      });
     }
     return true;
   }).catch(function(error){
@@ -2902,11 +2899,31 @@ function contractWorkflowBackfill(run){
   return checkLotTransfer(plan.parent,plan.lotIds,'LinkOnly').then(function(capture){contractWorkflowCheck(run);entry.transfer=capture;entry.payload={contractId:plan.cid,mode:'LinkOnly',lotIds:capture.ids.slice()};return sdkInvoke({api_name:CFG.customApis.completeLotContract,http_method:'POST',content_type:'application/json',payload:entry.payload,lotTransferCapture:capture});}).then(function(response){contractWorkflowCheck(run);var out=unwrapApi(response);entry.state='verified';entry.phase='verified';entry.result=out;entry.note=out.linkedIds.length+' links confirmed; '+lotTransferSkipped(entry.transfer,out)+' protected lots skipped.';contractWorkflowPaint(run);return out;}).catch(function(error){entry.error=error;entry.state=contractHasReviews()?'unknown':'not-sent';entry.phase=entry.state;contractWorkflowPaint(run);throw error;});
 }
 
-function contractActionBatch(list,quiet){
+function refreshConstructionActionDates(cid,scope,generation){
+  return sdkGetAll(CFG.reports.actions,'(Contract1 == '+cid+')',{fresh:true}).then(function(rows){
+    if(scope!==contractMutationScope()||generation!==S.contractDataGeneration)return;
+    var drafts=contractFieldDrafts();
+    rows.forEach(function(row){
+      var existing=findAction(row.ID);
+      if(!existing)return;
+      ['Start_Date','Due_Date'].forEach(function(field){
+        if(!drafts[contractFieldKey(row.ID,field)]&&contractOwn(row,field))existing[field]=row[field];
+      });
+    });
+  }).catch(function(){});
+}
+function contractActionBatch(list,quiet,scheduleParent){
   if(!contractReady()||S.busy||S.contractWorkflow||contractApprovalProgress)return Promise.resolve(false);
   var captured=contractDeepFreeze(JSON.parse(JSON.stringify(list||[]))),scope=contractMutationScope(),generation=S.contractDataGeneration,chain=Promise.resolve();S.busy=true;contractControls();
   captured.forEach(function(update){chain=chain.then(function(){if(scope!==contractMutationScope()||generation!==S.contractDataGeneration)throw new Error('Captured action session changed.');return updateRecord(update[0],update[1],CFG.reports.actions);}).then(function(){applyLocal(update[0],update[1]);});});
-  return chain.then(function(){if(scope!==contractMutationScope()||generation!==S.contractDataGeneration)throw new Error('Captured action session changed.');if(!quiet&&!contractHasFieldDrafts())renderAll();return true;}).catch(function(error){banner('err','Action batch stopped: '+errText(error));auditLog('error','Captured action batch stopped',{rows:captured.length,note:errText(error)});return false;}).finally(function(){contractReleaseBusy();contractControls();});
+  return chain.then(function(){
+    if(scope!==contractMutationScope()||generation!==S.contractDataGeneration)throw new Error('Captured action session changed.');
+    if(scheduleParent)return refreshConstructionActionDates(scheduleParent,scope,generation);
+  }).then(function(){
+    if(scope!==contractMutationScope()||generation!==S.contractDataGeneration)throw new Error('Captured action session changed.');
+    if(!quiet&&!contractHasFieldDrafts())renderAll();
+    return true;
+  }).catch(function(error){banner('err','Action batch stopped: '+errText(error));auditLog('error','Captured action batch stopped',{rows:captured.length,note:errText(error)});return false;}).finally(function(){contractReleaseBusy();contractControls();});
 }
 
 
@@ -7281,7 +7298,7 @@ function renderManageActions(){
     +'<div class="ma-bar" id="ma_bar" style="display:flex;align-items:center;gap:9px">'+maBarInner()+'</div>'
     +'</div>';
   var d=S.maDraft||[];
-  if(constructionTemplateDurationsAvailable())h+='<p class="ma-duration-guidance">Enter calendar days for each scheduled action. Set the first action’s Start Date in a request to fill the checklist’s dates.</p>';
+  if(constructionTemplateDurationsAvailable())h+='<p class="ma-duration-guidance">Enter each action’s duration in calendar days. Set the first action’s Start Date in a request to fill blank dates and keep saved dates.</p>';
   h+=(tplRowsHTML("ma",d)||'<div class="ma-empty">No template actions for '+esc(S.maType)+' yet \u2014 add the first one below.</div>');
   h+=tplAddHTML("ma",d.length);
   h+='</div>';   /* .ma-panel */
@@ -11042,7 +11059,7 @@ function applyLocal(id,data){
   var a=findAction(id); if(!a) return;
   Object.keys(data).forEach(function(k){ a[k]=data[k]; });
 }
-function runUpdates(list){return contractActionBatch(list,false);}
+function runUpdates(list,scheduleParent){return contractActionBatch(list,false,scheduleParent);}
 function reloadActions(){
   if(S.demo){ renderAll(); return; }
   sdkGetAll(CFG.reports.actions).then(function(rows){ S.actions=rows; renderAll(); }).catch(function(){ renderAll(); });
@@ -11080,7 +11097,13 @@ function saveAction(id){
     Complete_Date:toZoho($("f_cd_"+id).value),
     Status:status
   };
-  if(construction)delete data.Dev_Mgr;
+  var fCid=lookupId(a.Contract1),scheduleParent='';
+  if(construction){
+    delete data.Dev_Mgr;
+    if(data.Start_Date===toZoho(toInput(a.Start_Date)))delete data.Start_Date;
+    if(data.Due_Date===toZoho(toInput(a.Due_Date)))delete data.Due_Date;
+    if(data.Start_Date&&status!=='Complete'&&String(actionsFor(fCid)[0]?.ID)===String(id))scheduleParent=fCid;
+  }
   var updates=[];
   if(status==="Complete"){
     data.Complete=true; data.Current_Action=false;
@@ -11093,10 +11116,10 @@ function saveAction(id){
     var pend={}; pend[id]=data;
     ensureCurrentUpdates(lookupId(a.Contract1),updates,pend);
   }
-  var fNotes=String(data.Dev_Notes||""), fCid=lookupId(a.Contract1);
+  var fNotes=String(data.Dev_Notes||"");
   var fNoteEdit=fNotes.trim()&&fNotes!==String(a.Dev_Notes||"");
   banner("ok","Action updated.");
-  runUpdates(updates).then(function(){ if(fNoteEdit) claimIfNoteLanded(id,fCid,fNotes); });
+  return runUpdates(updates,scheduleParent).then(function(saved){ if(saved&&fNoteEdit) claimIfNoteLanded(id,fCid,fNotes);return saved; });
 }
 
 function advanceCurrent(completedId,updates){
@@ -11135,6 +11158,8 @@ function completeAction(id,quick){
     data.Dev_Notes=$("f_nt_"+id).value;
     data.Start_Date=toZoho($("f_sd_"+id).value);
     data.Due_Date=toZoho($("f_dd_"+id).value);
+    if(construction&&data.Start_Date===toZoho(toInput(a.Start_Date)))delete data.Start_Date;
+    if(construction&&data.Due_Date===toZoho(toInput(a.Due_Date)))delete data.Due_Date;
   }
   delete S.expanded[id];
   var updates=[[id,data]];

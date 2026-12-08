@@ -312,10 +312,13 @@ Awaiting Approval uses Creator's shared Awaiting Approvals value. Historical
 Rejected and Feasibility requests remain available, and Review can still reject
 proposals. Ordinary status changes cannot select those historical statuses.
 
-Template durations count calendar days including the start date. The first
-action's Start Date fills blank dates on scheduled actions. An existing due date
-can move later tasks forward. Completed tasks and dates already entered are
-preserved. Blank durations leave an action unscheduled.
+Template durations count calendar days including the start date. Saving a new
+Start Date on the first action fills only blank dates. Saved dates guide later
+actions. A saved due date earlier than the suggested start leaves that start
+blank. Completed and cancelled actions keep their dates. A checklist with no
+copied durations can use the current template for its request type when an
+action's title occurs exactly once in each list. Other actions without durations
+stay unscheduled.
 
 The hosted list and status updates can run independently. To enable template
 scheduling, install Contract_Actions.Duration_Days, expose it in the quick,
