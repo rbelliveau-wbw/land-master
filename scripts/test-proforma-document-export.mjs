@@ -52,7 +52,7 @@ assert.ok(saveFn.includes('loiRec.Assumed_Effective_Date=zoho.currentdate'),'bla
 const routing=helper.slice(helper.indexOf('        agreementType = "PSA";'),helper.indexOf('        if(writerDocumentId == null'));
 const expected=helper.slice(helper.indexOf('        expectedWriterFields = List();'),helper.indexOf('        if(writerFieldCheckSucceeded == true)'));
 const missing=helper.slice(helper.indexOf('            missingWriterFields = List();'),helper.indexOf('            if(missingWriterFields.size() > 0)'));
-const money=helper.slice(helper.indexOf('        // The PSA template owns'),helper.indexOf('        fileBaseName = '));
+const money=helper.slice(helper.indexOf('        // The PSA template supplies'),helper.indexOf('        fileBaseName = '));
 const filename=helper.split('\n').find(line=>line.includes('fileBaseName = '));
 for(const [label,block] of Object.entries({routing,expected,missing,money,filename}))assert.ok(block?.trim(),label+' source block exists');
 const writerContext=vm.createContext({});
@@ -100,12 +100,11 @@ const writtenMoneyFields=['Amount_per_Acre_Written','Land_Cost_Written','Earnest
 for(const [value,words] of [[null,''],[0,'[WORDS:0] AND 00/100'],[12345.67,'[WORDS:12345] AND 67/100'],[12345.05,'[WORDS:12345] AND 05/100'],[12345.999,'[WORDS:12346] AND 00/100'],[-12345.67,'NEGATIVE [WORDS:12345] AND 67/100']]){
  const row=writerContext.moneyWords('PSA',value);for(const field of writtenMoneyFields)assert.equal(row.get(field),words,field+' uses uppercase and preserves cents: '+value);
 }
-const originalLOI=writerContext.moneyWords('LOI',12345.67);
-assert.equal(originalLOI.get('Amount_per_Acre_Written'),null);
-assert.equal(originalLOI.get('Land_Cost_Written'),'existing LOI price');
-assert.equal(originalLOI.get('Earnest_Money_Written'),'existing LOI earnest');
-assert.equal(originalLOI.get('Amount_per_Extension_Written'),'existing LOI extension');
-for(const [field,value] of [['Land_Cost_Written','vLandCost'],['Earnest_Money_Written','vEarnest'],['Amount_per_Extension_Written','vAmtExt']])assert.ok(helper.includes('mergeRow.put("'+field+'",if('+value+' != null,'+value+'.round(0).toWords("en-us").toUpperCase(),""));'),'LOI words are uppercase and retain existing rounding');
+for(const [value,words] of [[null,''],[0,'[WORDS:0] and NO/100 Dollars'],[12345.67,'[WORDS:12345] and 67/100 Dollars'],[12345.05,'[WORDS:12345] and 05/100 Dollars'],[12345.999,'[WORDS:12346] and NO/100 Dollars']]){
+ const row=writerContext.moneyWords('LOI',value);
+ for(const field of writtenMoneyFields.filter(field=>field!=='Amount_per_Extension_Written'))assert.equal(row.get(field),words,field+' uses LOI currency formatting: '+value);
+ assert.equal(row.get('Amount_per_Extension_Written'),'existing LOI extension');
+}
 for(const type of ['PSA','LOI'])assert.equal(writerContext.mergeFilename({Name:'Example / Acreage'},type),'Example_Acreage_'+type+'_20261105');
 const confirmations=[],legalContext=vm.createContext({S:{loiSubmitting:{},ed:null},canSubmitPfToLegal:()=>true,loiMergeContext:()=>({autoMerge:true,sellerCount:1,propertyCount:1}),auditLog(){},uiConfirm:value=>{confirmations.push(value);return Promise.resolve(false);}});
 vm.runInContext(fn('loiAgreementType')+'\n'+fn('confirmAndSubmitLOI'),legalContext);

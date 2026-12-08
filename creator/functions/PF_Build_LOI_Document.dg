@@ -454,10 +454,8 @@
         mergeRow.put("Property_City",mPropCity);
         mergeRow.put("Total_Acres",if(vTotalAcres != null,vTotalAcres.toString(),"[MISSING: Total Acres]"));
         mergeRow.put("Land_Cost",if(vLandCost != null,vLandCost.toString(),""));
-        mergeRow.put("Land_Cost_Written",if(vLandCost != null,vLandCost.round(0).toWords("en-us").toUpperCase(),""));
         mergeRow.put("Amount_per_Acre",if(vAmtAcre != null,vAmtAcre.toString(),"[MISSING: Land Cost per Acre]"));
         mergeRow.put("Earnest_Money",if(vEarnest != null,vEarnest.toString(),"[MISSING: Earnest Money]"));
-        mergeRow.put("Earnest_Money_Written",if(vEarnest != null,vEarnest.round(0).toWords("en-us").toUpperCase(),""));
         mergeRow.put("Special_Provisions",if(vSpecial == null || vSpecial.trim() == "","None.",vSpecial));
         mergeRow.put("Initial_Feasibility_Days",if(vFeas != null,vFeas.toString(),"[MISSING: Initial Feasibility Days]"));
         mergeRow.put("Initial_Feasibility_Days_Written",if(vFeas != null,vFeas.toWords("en-us"),""));
@@ -537,38 +535,49 @@
             }
             return result;
         }
-        // The PSA template owns the literal "Dollars" after each written amount.
-        // Preserve cents for PSA while retaining the existing LOI written values.
+        // The PSA template supplies "Dollars"; LOI written amounts include the unit.
+        moneyValues = Map();
+        moneyValues.put("Amount_per_Acre_Written",vAmtAcre);
+        moneyValues.put("Land_Cost_Written",vLandCost);
+        moneyValues.put("Earnest_Money_Written",vEarnest);
         if(agreementType == "PSA")
         {
-            psaMoneyValues = Map();
-            psaMoneyValues.put("Amount_per_Acre_Written",vAmtAcre);
-            psaMoneyValues.put("Land_Cost_Written",vLandCost);
-            psaMoneyValues.put("Earnest_Money_Written",vEarnest);
-            psaMoneyValues.put("Amount_per_Extension_Written",vAmtExt);
-            for each  psaMoneyField in psaMoneyValues.keys()
+            moneyValues.put("Amount_per_Extension_Written",vAmtExt);
+        }
+        for each  moneyField in moneyValues.keys()
+        {
+            moneyValue = moneyValues.get(moneyField);
+            moneyWritten = "";
+            if(moneyValue != null)
             {
-                psaMoneyValue = psaMoneyValues.get(psaMoneyField);
-                psaMoneyWritten = "";
-                if(psaMoneyValue != null)
+                moneyCents = (moneyValue * 100).round(0);
+                moneySign = "";
+                if(moneyCents < 0)
                 {
-                    psaMoneyCents = (psaMoneyValue * 100).round(0);
-                    psaMoneySign = "";
-                    if(psaMoneyCents < 0)
-                    {
-                        psaMoneyCents = psaMoneyCents * -1;
-                        psaMoneySign = "negative ";
-                    }
-                    psaMoneyDollars = (psaMoneyCents / 100).floor().toLong();
-                    psaMoneyCentsText = (psaMoneyCents - psaMoneyDollars * 100).toLong().toString();
-                    if(psaMoneyCentsText.length() == 1)
-                    {
-                        psaMoneyCentsText = "0" + psaMoneyCentsText;
-                    }
-                    psaMoneyWritten = psaMoneySign + psaMoneyDollars.toWords("en-us") + " and " + psaMoneyCentsText + "/100";
+                    moneyCents = moneyCents * -1;
+                    moneySign = "negative ";
                 }
-                mergeRow.put(psaMoneyField,psaMoneyWritten.toUpperCase());
+                moneyDollars = (moneyCents / 100).floor().toLong();
+                moneyCentsText = (moneyCents - moneyDollars * 100).toLong().toString();
+                if(moneyCentsText.length() == 1)
+                {
+                    moneyCentsText = "0" + moneyCentsText;
+                }
+                moneyWholeWords = (moneySign + moneyDollars.toWords("en-us")).toUpperCase();
+                if(agreementType == "PSA")
+                {
+                    moneyWritten = moneyWholeWords + " AND " + moneyCentsText + "/100";
+                }
+                else
+                {
+                    if(moneyCentsText == "00")
+                    {
+                        moneyCentsText = "NO";
+                    }
+                    moneyWritten = moneyWholeWords + " and " + moneyCentsText + "/100 Dollars";
+                }
             }
+            mergeRow.put(moneyField,moneyWritten);
         }
         fileBaseName = ifnull(pf.Name,"Proforma").replaceAll("[^A-Za-z0-9 _-]","").trim().replaceAll(" +","_") + "_" + agreementType + "_" + zoho.currentdate.toString("yyyyMMdd");
         writerFieldIds = List();
