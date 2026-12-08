@@ -40,13 +40,14 @@ class GPQueryTests(unittest.TestCase):
     def run_queries(self, kind):
         self.db.executemany(f"INSERT INTO {SOURCE} VALUES (?, ?, ?, ?, ?, ?)", self.rows)
         filename = f"gp-{kind}-costs.sql"
-        baseline = self.db.execute((QUERY_DIR / "baseline" / filename).read_text()).fetchall()
         candidate = self.db.execute((QUERY_DIR / filename).read_text()).fetchall()
-        self.assertEqual(
-            [tuple(row[name] for name in PARENT_COLUMNS) for row in baseline],
-            [tuple(row[name] for name in PARENT_COLUMNS) for row in candidate],
-            "Original identities, descriptions, grouping, order and totals must be unchanged",
-        )
+        if kind == "development":
+            baseline = self.db.execute((QUERY_DIR / "baseline" / filename).read_text()).fetchall()
+            self.assertEqual(
+                [tuple(row[name] for name in PARENT_COLUMNS) for row in baseline],
+                [tuple(row[name] for name in PARENT_COLUMNS) for row in candidate],
+                "Development identities, descriptions, grouping, order and totals must be unchanged",
+            )
         return candidate
 
     def test_development_signed_precision_and_element_assignment(self):
@@ -83,24 +84,29 @@ class GPQueryTests(unittest.TestCase):
         self.assertEqual(rows[1]["Unclassified_Actuals"], 2)
         self.assertEqual(rows[1]["Unclassified_Count"], 1)
 
-    def test_construction_preserves_total_rounding_positive_filter_and_grouping(self):
+    def test_construction_includes_credits_and_preserves_rounding_and_grouping(self):
         amounts = (1.2345, 2.3456, 3.4567, 4.5678, 5.6789)
         for element, amount in enumerate(amounts, 1):
             self.add(3000, amount, element, description="A" if element < 5 else "Z")
         self.add(3000, -100, 1)
         self.add(3000, 0, 1)
+        self.add(3001, -8.1234, 2)
+        self.add(3002, 5, 1)
+        self.add(3002, -5, 2)
+        self.add(3003, 0, 1)
         self.add(3000, 7, 1, major=3001)
         self.add(2999, 1, 1)
         self.add(3999, 1, 1)
         self.add(4000, 1, 1)
         self.add(3001, 100, 1, job="UNMAPPED")
         rows = self.run_queries("construction")
-        self.assertEqual([row["Cost_Code_Number_2"] for row in rows], [3000, 3999, 3000])
+        self.assertEqual([row["Cost_Code_Number_2"] for row in rows], [3000, 3001, 3002, 3999, 3000])
+        self.assertEqual([row["Total_Actuals"] for row in rows], [-82.72, -8.12, 0, 1, 7])
         self.assertEqual(rows[0]["Cost_Code_Description"], "Z")
-        self.assertEqual(rows[0]["Total_Actuals"], 17.28)
-        for column, amount in zip(ELEMENTS, amounts):
+        for column, amount in zip(ELEMENTS, (amounts[0] - 100, *amounts[1:])):
             self.assertAlmostEqual(rows[0][column], amount, places=9)
-        self.assertEqual(round(sum(rows[0][column] for column in ELEMENTS), 2), rows[0]["Total_Actuals"])
+        self.assertEqual(rows[1]["Materials"], -8.1234)
+        self.assertEqual((rows[2]["Labor"], rows[2]["Materials"]), (5, -5))
 
     def test_construction_unknown_elements_are_retained_in_total_and_guard(self):
         self.add(3000, 2.1234, 0)

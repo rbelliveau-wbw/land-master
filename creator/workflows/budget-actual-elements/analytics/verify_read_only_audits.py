@@ -72,7 +72,7 @@ class ReadOnlyAuditTests(unittest.TestCase):
         self.assertEqual({row["Audit_Version"] for row in duplicates}, {"Baseline", "Candidate"})
         self.assertTrue(all(row["Rows_For_Import_Key"] == 2 for row in duplicates))
 
-    def test_construction_audit_preserves_original_rounded_total_and_credit_exclusion(self):
+    def test_construction_audit_measures_the_credit_delta_from_the_original_query(self):
         fixture = self.gp()
         fixture.add(3000, 1.2345, 1)
         fixture.add(3000, 2.3456, 2)
@@ -80,10 +80,13 @@ class ReadOnlyAuditTests(unittest.TestCase):
         fixture.run_queries("construction")
         name = "gp-construction-costs"
         rows = self.execute(name, "summary")
-        self.assertEqual([row["Grand_Total"] for row in rows], [3.58, 3.58])
-        self.assertEqual([row["Source_Credit_Rows"] for row in rows], [0, 0])
+        self.assertEqual([row["Grand_Total"] for row in rows], [3.58, -6.42])
+        self.assertEqual([row["Source_Credit_Rows"] for row in rows], [0, 1])
+        self.assertEqual([row["Source_Credit_Amount"] for row in rows], [0, -10])
+        self.assertEqual([row["Negative_Group_Count"] for row in rows], [0, 1])
         self.assertEqual(rows[1]["Residual_Rows"], 0)
-        self.assertEqual(self.execute(name, "group-comparison"), [])
+        differences = self.execute(name, "group-comparison")
+        self.assertEqual([(row["Baseline_Total"], row["Candidate_Total"]) for row in differences], [(3.58, -6.42)])
         self.assertEqual(self.execute(name, "duplicate-keys"), [])
 
     def test_hcss_audit_counts_residuals_that_cancel_in_grand_total(self):

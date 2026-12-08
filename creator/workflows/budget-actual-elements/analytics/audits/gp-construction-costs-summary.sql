@@ -56,7 +56,7 @@ SELECT
 FROM "GP - Job Cost Detail MSTR+HIST (JC00701+JC30101)"
 WHERE "Cost_Code_Number_2" >= 3000
     AND "Cost_Code_Number_2" < 4000
-    AND "Cost_Code_Act_Cost_TTD" > 0
+    AND "Cost_Code_Act_Cost_TTD" <> 0
     AND "WS_Job_Number_Trim" IN
     (
         SELECT "External Code"
