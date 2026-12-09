@@ -7,7 +7,17 @@ if(status != "Running")
  if(run.Finished_At == null) { run.Finished_At=zoho.currenttime; }
  run.Duration_Seconds=(run.Finished_At.toLong() - run.Started_At.toLong()) / 1000;
 		failureStatuses = {"Failed","Partial","Timed Out"};
-		if(failureStatuses.contains(status) && run.Failure_Notified != true)
+		budgetActualItem = run.Workflow_Name == "Budgets - Apply Cost to Budget Lines" && run.External_System == "Creator Batch Workflows" && run.Stage == "Apply Actual Elements" && ifnull(run.External_Reference,"").toString().trim() != "";
+		if(failureStatuses.contains(status) && run.Failure_Notified != true && budgetActualItem)
+		{
+			run.Notification_Error="Item email suppressed; the native batch failure summary handles notification. See this record for item details.";
+		}
+		loiWordExport = run.Workflow_Name == "PF_Build_LOI_Document" && run.External_System == "Zoho Writer";
+		if(failureStatuses.contains(status) && run.Failure_Notified != true && loiWordExport)
+		{
+			run.Notification_Error="Email suppressed for Word export. See this record for failure details.";
+		}
+		if(failureStatuses.contains(status) && run.Failure_Notified != true && budgetActualItem != true && loiWordExport != true)
 		{
 			try
 			{
