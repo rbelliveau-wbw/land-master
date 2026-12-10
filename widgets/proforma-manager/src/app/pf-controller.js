@@ -83,7 +83,55 @@
       }
       const op={key:'pf-custom-'+(++sequence),kind:'custom',id:'',report:normalized.api_name,payload:freeze(clone(normalized)),actor,state:'pending',workflow:workflow&&workflow.id,recovery};if(!readOnly){pending++;revision++;ledger.push(op);notify();}try{const raw=readOnly?await root.LMData.request('pf:invoke-read',()=>api().invokeCustomApi(normalized),{readOnly:true}):await bounded('pf:invoke-write',()=>api().invokeCustomApi(normalized),op,'write');if(root.LMData.responseFailed(raw))throw failure('Custom API returned an explicit failure.',raw);op.raw=raw;if(!readOnly)op.state='acknowledged';if(validator){const value=await verifyBounded(op,check=>validator(raw,check));op.state='verified';return value;}return raw;}catch(problem){const e=problem instanceof Error?problem:failure('Custom API result could not be confirmed.',problem);if(!readOnly&&!definitive(e.raw||problem,['9350','9360']))retain(op,e);else if(!readOnly){op.state='rejected';e.apiMissing=true;e.definite=true;}throw e;}finally{if(!readOnly){pending--;notify();}}}
     function markCustomVerified(apiName){for(let i=ledger.length-1;i>=0;i--){const op=ledger[i];if(op.kind==='custom'&&op.report===apiName&&op.state==='acknowledged'){op.state='verified';notify();return;}}}
-    async function remove(report,criteria){ensureWrite();criteria=String(criteria==null?'':criteria).trim();if(!criteria||/[=<>!]\s*$/.test(criteria)||/==\s*(?:\)|$)/.test(criteria))throw new Error('Delete criteria has no exact parent/record ID.');pending++;notify();try{const rows=await read(report,criteria);if(!rows.length)return {code:3000,result:[],empty:true};const captured=rows.map(row=>row.ID),done=[];for(let offset=0;offset<captured.length;offset+=200){ensureWrite(true);const ids=captured.slice(offset,offset+200),op={key:'pf-delete-'+(++sequence),kind:'delete',report,id:'',ids,payload:{criteria},actor,state:'pending',workflow:workflow&&workflow.id};revision++;ledger.push(op);notify();try{const narrow='('+criteria+') && ('+ids.map(value=>'ID == '+value).join(' || ')+')';const raw=await bounded('pf:delete',()=>api().deleteRecords({report_name:report,payload:{criteria:narrow}}),op,'write');await deleteConfirmed(raw,ids,()=>verifyBounded(op,async check=>{const remaining=await read(report,'('+ids.map(value=>'ID == '+value).join(' || ')+')',{isCancelled:check});return remaining.length===0;}));op.state='verified';done.push(...ids);}catch(problem){const e=problem instanceof Error?problem:failure('Deleted records could not be verified.',problem);retain(op,e);throw e;}notify();}try{const remaining=await read(report,criteria);if(remaining.length)throw new Error('The child collection changed during deletion; no wider delete was attempted.');}catch(problem){const review={key:'pf-delete-scope-'+(++sequence),kind:'delete',report,id:'',ids:captured,payload:{criteria},scoped:true,actor,state:'unknown'};ledger.push(review);retain(review,problem);throw problem;}return {code:3000,deletedIds:done};}finally{pending--;notify();}}
+    async function remove(report,criteria,lotMixIds){
+      ensureWrite();
+      criteria=String(criteria==null?'':criteria).trim();
+      if(!criteria||/[=<>!]\s*$/.test(criteria)||/==\s*(?:\)|$)/.test(criteria))throw new Error('Delete criteria has no exact parent/record ID.');
+      pending++;notify();
+      try{
+        const captured=lotMixIds||(await read(report,criteria)).map(row=>row.ID),done=[];
+        if(!captured.length)return {code:3000,result:[],empty:true};
+        for(let offset=0;offset<captured.length;offset+=200){
+          ensureWrite(true);
+          const ids=captured.slice(offset,offset+200);
+          const op={key:'pf-delete-'+(++sequence),kind:'delete',report,id:'',ids,payload:{criteria},actor,state:'pending',workflow:workflow&&workflow.id};
+          revision++;ledger.push(op);notify();
+          try{
+            const exact=ids.map(value=>'ID == '+value).join(' || ');
+            const narrow='('+criteria+') && ('+exact+')';
+            const raw=await bounded('pf:delete',()=>api().deleteRecords({report_name:report,payload:{criteria:narrow}}),op,'write');
+            // For captured lot-pricing IDs, trust native success without requiring echoed IDs or reading deleted rows.
+            // The shared validator still rejects explicit failures before allowing the fallback.
+            const verifyAbsent=lotMixIds?()=>!root.LMData.responseFailed(raw):()=>verifyBounded(op,async check=>{
+              const remaining=await read(report,'('+exact+')',{isCancelled:check});
+              return remaining.length===0;
+            });
+            await deleteConfirmed(raw,ids,verifyAbsent);
+            op.state='verified';done.push(...ids);
+          }catch(problem){
+            const e=problem instanceof Error?problem:failure('Deleted records could not be verified.',problem);
+            retain(op,e);throw e;
+          }
+          notify();
+        }
+        if(!lotMixIds){
+          try{
+            const remaining=await read(report,criteria);
+            if(remaining.length)throw new Error('The child collection changed during deletion; no wider delete was attempted.');
+          }catch(problem){
+            const review={key:'pf-delete-scope-'+(++sequence),kind:'delete',report,id:'',ids:captured,payload:{criteria},scoped:true,actor,state:'unknown'};
+            ledger.push(review);retain(review,problem);throw problem;
+          }
+        }
+        return {code:3000,deletedIds:done};
+      }finally{pending--;notify();}
+    }
+    function removeLotMixRows(parent,ids){
+      if(workflow?.label!=='Save Pro Forma'||!id(parent)||!Array.isArray(ids)||!ids.length||ids.some(value=>!id(value))||new Set(ids).size!==ids.length){
+        throw new Error('An active Pro Forma save and exact lot-pricing record IDs are required.');
+      }
+      return remove('All_Lot_Mix_Rows','Pro_Forma == '+parent,ids.slice());
+    }
     // Trust native FILE success; optional metadata is not another save gate.
     function uploadReceipt(raw){
       function explicitFailure(value,depth){
@@ -102,7 +150,7 @@
     async function upload(report,recordId,field,file,parent){ensureWrite();if(!id(recordId)||!file||!id(parent))throw new Error('Exact attachment record, parent and file are required.');const op={key:'pf-file-'+(++sequence),kind:'file',report,id:recordId,field,file,parent,actor,state:'pending',workflow:workflow&&workflow.id};pending++;revision++;ledger.push(op);notify();let dispatched=false;try{const before=await read(report,'(ID == '+recordId+')');if(before.length!==1||before[0].ID!==recordId||attachmentParent(before[0])!==parent)throw new Error('The attachment belongs to a different or unavailable parent.');dispatched=true;const raw=await bounded('pf:file-upload',()=>root.ZOHO.CREATOR.FILE.uploadFile({report_name:report,id:recordId,field_name:field,file}),op,'write');op.raw=raw;op.ack=uploadReceipt(raw);await verifyBounded(op,check=>verifyFile(op,check));op.state='verified';return raw;}catch(problem){const e=problem instanceof Error?problem:failure('File upload could not be verified.',problem);if(dispatched&&!op.ack&&!op.nativePending&&!op.verificationPending&&!e.timedOut){try{await verifyBounded(op,check=>verifyFile(op,check));op.state='verified';return op.raw;}catch(checkError){e.verificationError=checkError;}}if(dispatched)retain(op,e);else{op.state='rejected';op.error=e;e.definite=true;}throw e;}finally{pending--;notify();}}
     async function verifyFile(op,check){session();if(op.actor!==actor)throw new Error('Attachment identity changed.');const rows=await read(op.report,'(ID == '+op.id+')',{isCancelled:check});if(rows.length!==1||rows[0].ID!==op.id||attachmentParent(rows[0])!==op.parent)throw new Error('The saved attachment parent could not be verified.');if(!op.ack){const {name}=persistedFile(rows[0][op.field],null);if(!name||name!==op.file.name)throw new Error('The persisted exact attachment path/name did not match.');}session();if(op.actor!==actor||check&&check())throw new Error('Attachment verification expired or identity changed.');return rows[0];}
     async function recheck(key){session();const op=reviews.get(key);if(!op||pending||nativeWrites||verificationReads||op.nativePending||op.verificationPending)return false;if(op.kind==='custom'){if(!op.recovery)return false;try{await verifyBounded(op,check=>op.recovery(op.raw,check));op.state='verified';reviews.delete(key);notify();return true;}catch(e){op.error=e;notify();return false;}}if(!['create','update','delete','file'].includes(op.kind))return false;if(op.kind!=='delete'&&!id(op.id))return false;try{const row=await verifyBounded(op,op.kind==='file'?check=>verifyFile(op,check):op.kind==='delete'?async check=>{const rows=await read(op.report,'('+op.ids.map(value=>'ID == '+value).join(' || ')+')',{isCancelled:check});if(rows.length)throw new Error('Intended deleted records still exist.');if(op.scoped){const remaining=await read(op.report,op.payload.criteria,{isCancelled:check});if(remaining.length)throw new Error('The final child scope is not empty.');}return null;}:null);op.state='verified';op.row=row;reviews.delete(key);if((op.kind==='create'||op.kind==='update')&&options.onVerified)options.onVerified(op,row);notify();return true;}catch(e){op.error=e;notify();return false;}}
-    return Object.freeze({matches,start,read,count,load,verifiedRecord,snapshot,interaction,begin,end,close,mutate,invoke,remove,upload,recheck,markCustomVerified,markCustomUnknown(apiName,raw){const op=ledger.findLast(x=>x.kind==='custom'&&x.report===apiName&&x.state==='acknowledged');if(op){const e=failure('The custom save cannot be verified completely.',raw);retain(op,e);return e;}return failure('The custom save cannot be verified completely.',raw);},createdId:raw=>confirmed(raw),isMissing:raw=>definitive(raw,['2894']),isCriteriaUnavailable:raw=>definitive(raw,['3330']),isApiMissing:raw=>definitive(raw,['9350','9360']),noteDraft(){if(!interaction())return false;revision++;notify();return true;},workflow:()=>workflow});
+    return Object.freeze({matches,start,read,count,load,verifiedRecord,snapshot,interaction,begin,end,close,mutate,invoke,remove:(report,criteria)=>remove(report,criteria),removeLotMixRows,upload,recheck,markCustomVerified,markCustomUnknown(apiName,raw){const op=ledger.findLast(x=>x.kind==='custom'&&x.report===apiName&&x.state==='acknowledged');if(op){const e=failure('The custom save cannot be verified completely.',raw);retain(op,e);return e;}return failure('The custom save cannot be verified completely.',raw);},createdId:raw=>confirmed(raw),isMissing:raw=>definitive(raw,['2894']),isCriteriaUnavailable:raw=>definitive(raw,['3330']),isApiMissing:raw=>definitive(raw,['9350','9360']),noteDraft(){if(!interaction())return false;revision++;notify();return true;},workflow:()=>workflow});
   }
   root.LMPFPreparation=Object.freeze({create});
 })(typeof window==='undefined'?globalThis:window);

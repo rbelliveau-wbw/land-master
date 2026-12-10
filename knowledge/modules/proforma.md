@@ -1530,3 +1530,7 @@ restoring the two previous function bodies if a Creator rollback is needed.
 ## Past Project Start Date
 
 Saving an editable Pro Forma with a Project Start before the current month opens a warning before any Creator write. The current month follows the same local calendar used by the editor. Dismiss keeps the draft and current tab. Save With This Date acknowledges the shown month for that save attempt. Edit Start Date opens Project Schedule and focuses Project Start. The widget compares whole months because the schedule starts on the first of the month. The existing Estimated Purchase Date field and native save path carry the chosen date.
+
+## 1.80.169 Lot Pricing Save
+
+When saving edited lot pricing, the widget removes obsolete rows by their saved IDs within the active Pro Forma. A successful Creator delete response can proceed to recalculation without a second lookup for the deleted rows. Explicit failure or a missing success response still stops the save before recalculation and retains the operation for review. Other deletion paths continue to use their existing verification. No Creator changes are required. Rollback release is 1.80.168.
