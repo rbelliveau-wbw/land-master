@@ -35,7 +35,7 @@
         if(root.LMData.responseFailed(raw)||String(raw&&raw.code)!=='3000'||!raw.data||Array.isArray(raw.data)||!id(raw.data.ID)||raw.data.ID!==requested)throw failure('Creator did not return the exact requested record.',raw);
         return [raw.data];
       }
-      const rows=await root.LMData.readAll({reportName:report,criteria,fresh:true,countAtEnd:true,fields:opts.fields,isCancelled:check,onProgress:opts.onProgress});
+      const rows=await root.LMData.readAll({reportName:report,criteria,fresh:true,countAtEnd:true,fields:opts.fields,isCancelled:check,onProgress:opts.onProgress,retryPageFetch:opts.retryPageFetch});
       if(rows.some(r=>!r||!id(r.ID)))throw new Error('Creator returned a non-string record ID.');guard();return rows;
     }
     async function load(key,fn,publish,permit){session();if(pending||nativeWrites||reviews.size||workflow&&workflow!==permit||options.dirty&&options.dirty()&&!permit)return {published:false,blocked:true};const generation=(loads.get(key)||0)+1;loads.set(key,generation);const captured=revision;reads++;notify();const check=()=>loads.get(key)!==generation||revision!==captured||actor!==identity();try{const value=await fn(check);if(check())return {published:false,superseded:true};if(publish)publish(value);return {published:true,value};}finally{reads--;notify();}}

@@ -1534,3 +1534,7 @@ Saving an editable Pro Forma with a Project Start before the current month opens
 ## 1.80.169 Lot Pricing Save
 
 When saving edited lot pricing, the widget removes obsolete rows by their saved IDs within the active Pro Forma. A successful Creator delete response can proceed to recalculation without a second lookup for the deleted rows. Explicit failure or a missing success response still stops the save before recalculation and retains the operation for review. Other deletion paths continue to use their existing verification. No Creator changes are required. Rollback release is 1.80.168.
+
+## 1.80.170 Startup List Recovery
+
+During startup, the widget can retry one rejected page of `All_Pro_Formas_All_Fields` after one second when the SDK reports a fetch failure without a readable HTTP response. The retry uses the same report, field selection and cursor. The list still requires valid, distinct record IDs and a matching final count before it is shown. A persistent failure uses the existing startup error and reconnect flow. No Creator forms, fields, permissions or Custom APIs change. Rollback release is 1.80.169.

@@ -18,6 +18,53 @@ for(const kind of ['missing','duplicate','count-failure']){
  const h=harness({storage:{All_Pro_Formas_All_Fields:kind==='duplicate'?[header(),header()]:[header()]},count:cfg=>cfg.report_name==='All_Pro_Formas_All_Fields'?(kind==='count-failure'?{code:3000,result:{records_count:'0'},output:JSON.stringify({code:2898,error:'Denied'})}:2):undefined});const result=await h.c.__pfBoot;assert.equal(result.published,false);assert.equal(h.widget.S.coreReady,false);assert.equal(h.widget.S.proformas.length,0);assert.equal(h.widget.changeLockFromList(ID,false),false);assert.equal(h.widget.saveProforma(),false);assert.equal(h.writes.length,0);
 }
 {
+ const report='All_Pro_Formas_All_Fields';
+ const fetchError={status:0,message:'Failed to fetch'};
+ for(const kind of ['first-page','later-page','persistent','denied','wrong-count']){
+  let reads=0;
+  const h=harness({
+   storage:{[report]:[header(),{...header(),ID:OTHER}]},
+   pageSize:1,
+   read:cfg=>{
+    if(cfg.report_name!==report)return;
+    reads++;
+    if(kind==='denied')throw {status:403,code:2898,message:'Failed to fetch'};
+    if(kind==='persistent'||reads===(kind==='later-page'?2:1))throw fetchError;
+   },
+   count:cfg=>cfg.report_name===report&&kind==='wrong-count'?3:undefined
+  });
+  await drain();
+  if(kind!=='denied'){
+   assert.equal(h.widget.S.proformas.length,0,'no partial list during retry');
+   assert.equal(h.widget.S.coreReady,false);
+   h.tick(1000);
+  }
+  const result=await h.c.__pfBoot;
+  const recovered=kind==='first-page'||kind==='later-page';
+  assert.equal(result.published,recovered,kind);
+  assert.equal(h.widget.S.proformas.length,recovered?2:0,kind);
+  const pages=h.calls.filter(call=>call.method==='records'&&call.config.report_name===report).map(call=>call.config);
+  if(kind==='denied')assert.equal(pages.length,1);
+  else {
+   const retried=kind==='later-page'?1:0;
+   assert.equal(pages.length,kind==='persistent'?2:3);
+   assert.deepEqual(pages[retried],pages[retried+1],'retry uses identical report, fields, and cursor');
+  }
+  assert.equal(h.writes.length,0);
+ }
+ const h=await ready({references:false});
+ let cancelled=false,attempts=0;
+ const pending=h.c.LMData.readAll({
+  reportName:report,countAtEnd:true,fresh:true,retryPageFetch:true,isCancelled:()=>cancelled,
+  api:{getRecords(){attempts++;throw fetchError;},getRecordCount(){assert.fail('Cancelled read must not count');}}
+ });
+ await drain();
+ cancelled=true;
+ h.tick(1000);
+ await assert.rejects(pending,error=>error.cancelled===true);
+ assert.equal(attempts,1,'superseded load does not dispatch its retry');
+}
+{
  const h=await ready();await h.widget.sdkUpdate(h.widget.CFG.reports.proformas,ID,{Name:'Persisted fixture'});assert.equal(h.writes.length,1);assert.equal(h.writes[0].report_name,'All_Pro_Formas_All_Fields');assert.equal(h.writes[0].id,ID);assert.deepEqual(h.writes[0].payload,{data:{Name:'Persisted fixture'}});assert.equal(h.widget.S.proformas[0].Name,'Persisted fixture');assert.equal(h.widget.PFTransport.snapshot().ledger[0].state,'verified');
 }
 // Generated/native SDK1 evidence: All_Additional_Items is a different form.
