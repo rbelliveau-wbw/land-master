@@ -8,27 +8,27 @@
 <script src="runtime-context.js"></script>
 <script src="creator-data.js"></script>
 <script src="pf-controller.js"></script>
-<script src="pf-save-verification.js?v=1.80.169"></script>
-<script src="pf-save-audit.js?v=1.80.169"></script>
-<script src="pf-input-rules.js?v=1.80.169"></script>
-<script src="pf-input-validation.js?v=1.80.169"></script>
-<script src="pf-progress.js?v=1.80.169"></script>
+<script src="pf-save-verification.js?v=1.80.170"></script>
+<script src="pf-save-audit.js?v=1.80.170"></script>
+<script src="pf-input-rules.js?v=1.80.170"></script>
+<script src="pf-input-validation.js?v=1.80.170"></script>
+<script src="pf-progress.js?v=1.80.170"></script>
 <script src="phase-sales-engine.js"></script>
 <script src="phase-month-picker.js"></script>
-<script src="location-pickers.js?v=1.80.169" defer></script>
-<link rel="stylesheet" href="location-pickers.css?v=1.80.169">
-<link rel="stylesheet" href="interaction-motion.css?v=1.80.169">
-<script src="interaction-motion.js?v=1.80.169"></script>
-<script src="interaction-surfaces.js?v=1.80.169"></script>
-<script src="number-edit-commit.js?v=1.80.169"></script>
-<script src="number-transitions.js?v=1.80.169"></script>
-<script src="number-views.js?v=1.80.169"></script>
-<link rel="stylesheet" href="number-transitions.css?v=1.80.169">
+<script src="location-pickers.js?v=1.80.170" defer></script>
+<link rel="stylesheet" href="location-pickers.css?v=1.80.170">
+<link rel="stylesheet" href="interaction-motion.css?v=1.80.170">
+<script src="interaction-motion.js?v=1.80.170"></script>
+<script src="interaction-surfaces.js?v=1.80.170"></script>
+<script src="number-edit-commit.js?v=1.80.170"></script>
+<script src="number-transitions.js?v=1.80.170"></script>
+<script src="number-views.js?v=1.80.170"></script>
+<link rel="stylesheet" href="number-transitions.css?v=1.80.170">
 <script src="budget-transfer-model.js?v=1.80.61"></script>
-<script src="budget-transfer-ui.js?v=1.80.169"></script>
-<link rel="stylesheet" href="budget-transfer.css?v=1.80.169">
-<script src="comments.js?v=1.80.169"></script>
-<link rel="stylesheet" href="comments.css?v=1.80.169">
+<script src="budget-transfer-ui.js?v=1.80.170"></script>
+<link rel="stylesheet" href="budget-transfer.css?v=1.80.170">
+<script src="comments.js?v=1.80.170"></script>
+<link rel="stylesheet" href="comments.css?v=1.80.170">
 <link rel="stylesheet" href="phase-month-picker.css">
 <style>
 /* ── TOKENS ── matches Budget Manager chrome ── */
@@ -1877,8 +1877,8 @@ html[data-lm-modal-layout="proforma-manager"] #confirmModal.start-date-warning .
 .pf-attachment-modal[hidden]{display:none}.pf-attachment-modal{position:fixed;inset:0;z-index:9400;display:grid;place-items:center;background:rgba(11,25,46,.45);backdrop-filter:blur(2px);padding:18px}.pf-attachment-modal-dialog{position:relative;width:min(940px,100%);max-height:90vh;display:flex;flex-direction:column;background:#fff;border-radius:14px;border-top:4px solid #285b97;box-shadow:0 24px 70px rgba(9,29,57,.3);overflow:hidden}.pf-attachment-modal-panel{min-height:0;overflow:auto}.pf-attachment-modal .sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.pf-attachment-modal .pf-attachment-card-head{position:sticky;top:0;z-index:1;padding-right:66px}.pf-attachment-modal .pf-attachment-record-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf-attachment-modal-close{position:absolute;right:18px;top:15px;z-index:2;width:32px;height:32px;box-sizing:border-box;padding:0;display:grid;place-items:center;background:#f8fafc;border:1px solid #cbd9eb;border-radius:9px;color:#94a3b8;cursor:pointer}.pf-attachment-modal-close svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.pf-attachment-modal-close:hover{background:#eef2f8}.pf-attachment-modal-close:focus-visible{outline:2px solid #2563eb;outline-offset:2px}.pf-attachment-modal-close:disabled{opacity:.45;cursor:wait}
 </style>
 <link rel="stylesheet" href="report-layout.css?v=1.77.1">
-<script src="success-feedback.js?v=1.80.169"></script>
-<link rel="stylesheet" href="modal-layout.css?v=1.80.169">
+<script src="success-feedback.js?v=1.80.170"></script>
+<link rel="stylesheet" href="modal-layout.css?v=1.80.170">
 </head>
 <body>
 
@@ -2297,7 +2297,7 @@ html[data-lm-modal-layout="proforma-manager"] #confirmModal.start-date-warning .
 <script>
 (function(){
 "use strict";
-var PFW_VERSION="1.80.169";
+var PFW_VERSION="1.80.170";
 /* ════════════════════════════════════════════════════════════
    CONFIG — report/form link names (edit here if yours differ)
    ════════════════════════════════════════════════════════════ */
@@ -4880,9 +4880,9 @@ function renderApprovalQueue(){
 /* ════════════════════════════════════════════════════════════
    DATA LOADING
    ════════════════════════════════════════════════════════════ */
-function loadProformas(){
+function loadProformas(opts){
   if(!S.liveSDK){S.proformas=mockGet(CFG.reports.proformas)||[];return Promise.resolve({published:true});}
-  return PFTransport.load('headers',function(check){return sdkGetAll(CFG.reports.proformas,'',{isCancelled:check});},function(rows){var next=rows.map(function(row){return Object.assign({},row);});next.forEach(function(r){var raw=r.Owner!=null?r.Owner:r.Owner1;var visible=pfOwnerIds({ID:r.ID,Owner:raw});if((raw==null||raw===''||!visible.length)&&visible.length)r.Owner=visible.slice();});next.sort(function(a,b){return String(a.Name||'').localeCompare(String(b.Name||''));});S.proformas=next;S.coreFailed=false;resetPfAttachmentCounts();},PFTransport.workflow()).then(function(result){if(!result.published)throw Object.assign(new Error('Header refresh was blocked or superseded.'),{blocked:true});return result;}).catch(function(e){if(!e.blocked){S.coreFailed=true;PFTransportUI.freeze();}throw e;});
+  return PFTransport.load('headers',function(check){return sdkGetAll(CFG.reports.proformas,'',{isCancelled:check,retryPageFetch:opts&&opts.retryPageFetch===true});},function(rows){var next=rows.map(function(row){return Object.assign({},row);});next.forEach(function(r){var raw=r.Owner!=null?r.Owner:r.Owner1;var visible=pfOwnerIds({ID:r.ID,Owner:raw});if((raw==null||raw===''||!visible.length)&&visible.length)r.Owner=visible.slice();});next.sort(function(a,b){return String(a.Name||'').localeCompare(String(b.Name||''));});S.proformas=next;S.coreFailed=false;resetPfAttachmentCounts();},PFTransport.workflow()).then(function(result){if(!result.published)throw Object.assign(new Error('Header refresh was blocked or superseded.'),{blocked:true});return result;}).catch(function(e){if(!e.blocked){S.coreFailed=true;PFTransportUI.freeze();}throw e;});
 }
 function companyLabel(r){
   return String((r&&(r.Company_Name||r.Name||r.Company||r.Display_Name||r.display_value))||((r&&r.ID)?("Company #"+r.ID):""));
@@ -13276,7 +13276,7 @@ function boot(){
   return probePhaseSalesSupport().then(resolveCurrentUser).then(loadUserAccess).then(function(){
     renderPermBanner();
   }).then(function(){
-  return Promise.all([loadProformas(), loadApprovals(), resolvePageParams()]).then(function(res){
+  return Promise.all([loadProformas({retryPageFetch:true}), loadApprovals(), resolvePageParams()]).then(function(res){
     S.deepLink=res[2]||{};
     S.coreReady=true;S.coreFailed=false;buildFilters(); renderList(); showView("vList");
     auditLog("success","Boot complete",{proformas:S.proformas.length, approvals:S.approvals.length, companies:S.companies.length, sellers:S.builders.length, properties:S.properties.length, templateItems:S.templates.items.length, templateCurveLens:Object.keys(S.templates.curvesByLen).length, deepLinkProformaId:deepLinkProformaId(S.deepLink)||null});

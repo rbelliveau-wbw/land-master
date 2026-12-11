@@ -127,6 +127,12 @@
   }
   function failure(report,value,message){let native=value;try{if(value&&value.responseText)native=JSON.parse(value.responseText);}catch(ignore){}const error=new Error(message||report+': '+(native&&(native.message||native.description)||'Creator did not return a readable response.'));error.code=failureCode(value);error.permissionDenied=error.code==='2898'||!!(value&&value.permissionDenied);error.response=value;error.cause=value;return error;}
   function context(){const c=root.LMRuntime&&root.LMRuntime.current?root.LMRuntime.current():{};return String(c.environment||'UNKNOWN')+'|'+String(c.user||'')+'|'+String(c.appLinkName||'');}
+  function isFetchRejection(error) {
+    if (!error || error.cancelled || error.permissionDenied || error.responseText || failureCode(error)) return false;
+    const noHttpResponse = error.status === 0 || error.status === '0' ||
+      (error.status == null && error.name === 'TypeError');
+    return noHttpResponse && String(error.message || '').trim() === 'Failed to fetch';
+  }
   function invalidate(predicate){
     const match=predicate||(()=>true), cached=[], pending=[];
     // Resolve the entire scope first: a throwing predicate must not partly invalidate it.
@@ -185,11 +191,31 @@
       const rows=[],ids=new Set(),cursors=new Set();let cursor='';
       const finish=(response)=>{check();if(rows.length!==expected)throw failure(report,response,report+': loaded '+rows.length+' of '+expected+' records. Refresh to retry a complete snapshot.');if(options.onProgress)options.onProgress({report,page:pages,count:rows.length,expected,done:true});if(options.ttlMs>0&&!read.invalidated)cache.set(key,{options,rows,expires:Date.now()+options.ttlMs});return rows;};
       const complete=options.countAtEnd?async response=>{expected=await counted();return finish(response);}:finish;
-      let pages=0;
+      let pages=0, retryPageFetch=options.retryPageFetch===true;
       if(expected===0)return finish();
       for(pages=1;pages<=(options.countAtEnd?10000:Math.ceil(expected/200)+1);pages++){
         check();const config={report_name:report,max_records:1000,field_config:fields?'custom':'all',...query};if(fields)config.fields=fields;if(cursor)config.record_cursor=cursor;
-        let response;try{response=await request(report+':records',()=>{check();return api.getRecords(config);},{readOnly:true});}catch(error){check();if(error&&error.cancelled)throw error;if(scanEnvelope(error,true).recordEnd)return complete(error);throw failure(report,error);}
+        const requestPage=()=>request(report+':records',()=>{check();return api.getRecords({...config});},{readOnly:true});
+        let response;
+        try {
+          try {
+            response=await requestPage();
+          } catch(error) {
+            if (!retryPageFetch || !isFetchRejection(error)) throw error;
+            check();
+            // Retry only the rejected page, once per snapshot, before consuming any rows from it.
+            retryPageFetch=false;
+            mark('creator:read-fetch-retry',{report,page:pages});
+            await new Promise(resolve=>root.setTimeout(resolve,1000));
+            check();
+            response=await requestPage();
+          }
+        } catch(error) {
+          check();
+          if(error&&error.cancelled)throw error;
+          if(scanEnvelope(error,true).recordEnd)return complete(error);
+          throw failure(report,error);
+        }
         check();if(scanEnvelope(response,true).recordEnd)return complete(response);
         if(code(response)!=='3000'||responseFailed(response)||!Array.isArray(response.data))throw failure(report,response);
         for(const row of response.data){const rawId=row&&row.ID,id=rawId==null?'':String(rawId);if(!id.trim()||(typeof rawId==='number'&&!Number.isSafeInteger(rawId))||ids.has(id))throw failure(report,response,report+': missing, unsafe, or duplicate record ID across pages. Refresh to retry.');ids.add(id);rows.push(row);}
